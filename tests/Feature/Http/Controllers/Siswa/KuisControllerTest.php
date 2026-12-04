@@ -247,6 +247,20 @@ class KuisControllerTest extends TestCase
         $this->assertSame('sedang_mengerjakan', SesiUjian::sole()->status);
     }
 
+    public function test_menjawab_benar_semua_enam_soal_tanpa_bobot_mendapat_nilai_100(): void
+    {
+        $kuis = Kuis::factory()->create();
+        $soalList = SoalKuis::factory()->count(6)->for($kuis)->create();
+        $siswa = Siswa::factory()->create();
+        $this->bukaUjian($kuis, $siswa)->assertOk();
+
+        $this->postJson(route('siswa.kuis.submit', $kuis->id), ['jawaban' => $soalList->pluck('kunci_jawaban', 'id')->all()])
+            ->assertOk()
+            ->assertJson(['skor' => 100, 'benar' => 6]);
+
+        $this->assertSame(100, (int) JawabanKuis::sum('skor'));
+    }
+
     /**
      * Alur normal browser siswa: masukkan token, pilih nama, buka halaman ujian.
      */

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Latihan & Tugas | Aksara Wikrama')
+@section('title', 'Tugas | Aksara Wikrama')
 @section('active_nav', 'tugas')
 
 @section('content')
@@ -13,7 +13,7 @@
                         <span>Daftar Tugas Praktik</span>
                     </span>
                     <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#F5E7CC] tracking-tight">
-                        Latihan &amp; <span class="italic text-[#F2B5A7]">Tugas</span>
+                        Tugas <span class="italic text-[#F2B5A7]">Praktik</span>
                     </h1>
                     <p class="mt-2 text-sm text-[#DCE6EA] max-w-2xl leading-relaxed">
                         Unggah berkas jawabanmu sebelum tenggat waktu berakhir, saring tugas yang belum dikumpulkan, dan pantau penilaian guru secara langsung.
@@ -247,7 +247,7 @@
                         <i class="ri-task-line" aria-hidden="true"></i>
                     </div>
                     <h2 class="font-display text-xl font-bold text-[#17242C]">Belum Ada Tugas Aktif</h2>
-                    <p class="text-sm text-[#374B58] mt-1 max-w-md mx-auto">Semua latihan &amp; tugas mandiri yang diberikan oleh gurumu akan tampil secara otomatis di halaman ini.</p>
+                    <p class="text-sm text-[#374B58] mt-1 max-w-md mx-auto">Semua tugas mandiri yang diberikan oleh gurumu akan tampil secara otomatis di halaman ini.</p>
                 </div>
             @endforelse
         </div>

@@ -216,7 +216,7 @@
                         </div>
                     </div>
 
-                    <!-- Card 3: Latihan & Tugas -->
+                    <!-- Card 3: Tugas -->
                     <div class="relative bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs hover:border-slate-300 flex flex-col justify-between group aw-lift">
                         <div>
                             <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 transition-transform group-hover:scale-105">
@@ -225,7 +225,7 @@
                                 </svg>
                             </div>
                             <h5 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                                Latihan &amp; Tugas
+                                Tugas
                             </h5>
                             <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
                                 Buat lembar kerja siswa, atur tenggat waktu penyerahan tugas, serta lakukan penilaian hasil pekerjaan siswa.

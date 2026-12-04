@@ -59,6 +59,37 @@ class KuisAdminControllerTest extends TestCase
             ->assertJson(['sisa_detik' => 30 * 60]);
     }
 
+    public function test_bobot_otomatis_enam_soal_baru_dibagi_rata_dengan_total_tepat_100(): void
+    {
+        $soal = collect(range(1, 6))
+            ->map(fn (int $nomor) => ['jenis_soal' => 'pilihan_ganda', 'pertanyaan' => "Soal {$nomor}", 'kunci_jawaban' => 'A'])
+            ->all();
+
+        $this->sebagaiGuru()
+            ->post(route('admin.kuis.store'), ['judul' => 'Kuis Bobot', 'durasi_menit' => 30, 'mode_bobot' => 'otomatis', 'soal' => $soal])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame([17, 17, 17, 17, 16, 16], SoalKuis::orderBy('id')->pluck('bobot')->all());
+    }
+
+    public function test_simpan_ulang_kuis_dengan_bobot_otomatis_membagi_ulang_tiga_soal_menjadi_total_100(): void
+    {
+        $kuis = Kuis::factory()->create();
+        // data lama dari versi sebelumnya: 3 soal x 33 poin = 99
+        $soalLama = SoalKuis::factory()->count(3)->for($kuis)->create(['bobot' => 33]);
+        $soal = $soalLama
+            ->map(fn (SoalKuis $s) => ['id' => $s->id, 'jenis_soal' => 'pilihan_ganda', 'pertanyaan' => $s->pertanyaan, 'kunci_jawaban' => 'A'])
+            ->all();
+
+        $this->sebagaiGuru()
+            ->putJson(route('admin.kuis.update', $kuis->id), ['judul' => $kuis->judul, 'durasi_menit' => 30, 'mode_bobot' => 'otomatis', 'soal' => $soal])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertSame([34, 33, 33], SoalKuis::orderBy('id')->pluck('bobot')->all());
+    }
+
     /**
      * Siswa masuk lewat token, mengirim satu draf jawaban, lalu mengembalikan data session browsernya.
      *

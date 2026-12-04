@@ -169,7 +169,7 @@
         @foreach ($soalList as $idx => $s)
             @php
                 $isEssay = $s->jenis_soal === 'esai';
-                $bobot = !empty($s->bobot) ? $s->bobot : (count($soalList) > 0 ? round(100 / count($soalList)) : 10);
+                $bobot = $bobotPerSoal[$s->id];
                 $savedAnswer = $riwayatJawaban[$s->id] ?? '';
             @endphp
 

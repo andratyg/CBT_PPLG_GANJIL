@@ -44,4 +44,28 @@ class SoalKuis extends Model
     {
         return $this->hasMany(JawabanKuis::class, 'soal_id', 'id');
     }
+
+    /**
+     * Membagi total 100 poin ke sejumlah soal dalam bilangan bulat.
+     * Sisa pembagian diberikan 1 poin ke soal-soal pertama, jadi totalnya selalu tepat 100.
+     * Contoh: 3 soal = [34, 33, 33], 6 soal = [17, 17, 17, 17, 16, 16].
+     *
+     * @return array<int, int>
+     */
+    public static function bagiBobotRata(int $jumlahSoal): array
+    {
+        if ($jumlahSoal <= 0) {
+            return [];
+        }
+
+        $bobotDasar = intdiv(100, $jumlahSoal);
+        $sisa = 100 % $jumlahSoal;
+
+        $hasil = [];
+        for ($i = 0; $i < $jumlahSoal; $i++) {
+            $hasil[] = $i < $sisa ? $bobotDasar + 1 : $bobotDasar;
+        }
+
+        return $hasil;
+    }
 }

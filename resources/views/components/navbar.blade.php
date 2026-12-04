@@ -25,9 +25,13 @@
                    class="h-full inline-flex items-center text-sm transition border-b-2 {{ $active === 'materi' ? 'font-bold text-[#F5E7CC] border-[#F39682]' : 'font-medium text-[#CFE0DC] hover:text-white border-transparent' }}">
                     Materi
                 </a>
+                <a href="{{ route('siswa.latihan.index') }}"
+                   class="h-full inline-flex items-center text-sm transition border-b-2 {{ $active === 'latihan' ? 'font-bold text-[#F5E7CC] border-[#F39682]' : 'font-medium text-[#CFE0DC] hover:text-white border-transparent' }}">
+                    Latihan
+                </a>
                 <a href="{{ route('siswa.tugas') }}"
                    class="h-full inline-flex items-center text-sm transition border-b-2 {{ $active === 'tugas' ? 'font-bold text-[#F5E7CC] border-[#F39682]' : 'font-medium text-[#CFE0DC] hover:text-white border-transparent' }}">
-                    Latihan &amp; Tugas
+                    Tugas
                 </a>
                 <a href="{{ route('siswa.kuis.index') }}"
                    class="h-full inline-flex items-center text-sm transition border-b-2 {{ $active === 'kuis' ? 'font-bold text-[#F5E7CC] border-[#F39682]' : 'font-medium text-[#CFE0DC] hover:text-white border-transparent' }}">
@@ -86,9 +90,13 @@
                 <i class="ri-book-open-line" aria-hidden="true"></i>
                 <span>Materi</span>
             </a>
+            <a href="{{ route('siswa.latihan.index') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] {{ $active === 'latihan' ? 'font-bold text-[#F39682] bg-[#1C2B35]' : 'font-medium text-[#E5E7EB] hover:bg-[#2C404E]' }}">
+                <i class="ri-stairs-line" aria-hidden="true"></i>
+                <span>Latihan</span>
+            </a>
             <a href="{{ route('siswa.tugas') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] {{ $active === 'tugas' ? 'font-bold text-[#F39682] bg-[#1C2B35]' : 'font-medium text-[#E5E7EB] hover:bg-[#2C404E]' }}">
                 <i class="ri-edit-box-line" aria-hidden="true"></i>
-                <span>Latihan &amp; Tugas</span>
+                <span>Tugas</span>
             </a>
             <a href="{{ route('siswa.kuis.index') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] {{ $active === 'kuis' ? 'font-bold text-[#F39682] bg-[#1C2B35]' : 'font-medium text-[#E5E7EB] hover:bg-[#2C404E]' }}">
                 <i class="ri-file-list-3-line" aria-hidden="true"></i>

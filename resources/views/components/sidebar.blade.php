@@ -56,7 +56,18 @@
                 <span class="text-sm">Materi</span>
             </a>
 
-            <!-- Latihan & Tugas -->
+            <!-- Latihan Bertahap -->
+            @php
+                $isLatihanActive = ($active === 'latihan');
+            @endphp
+            <a href="{{ route('admin.latihan') }}" class="{{ $isLatihanActive ? 'bg-[#1E293B] text-sky-400 font-semibold' : 'text-slate-400 hover:text-white hover:bg-slate-800/50 font-medium' }} px-4 py-3 rounded-xl flex items-center gap-3.5 transition-colors">
+                <svg class="w-5 h-5 {{ $isLatihanActive ? 'text-sky-400' : 'text-slate-400' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 20.25h4.5v-4.5H12v-4.5h4.5V6.75H21" />
+                </svg>
+                <span class="text-sm">Latihan</span>
+            </a>
+
+            <!-- Tugas -->
             @php
                 $isTugasActive = ($active === 'tugas');
             @endphp
@@ -64,7 +75,7 @@
                 <svg class="w-5 h-5 {{ $isTugasActive ? 'text-sky-400' : 'text-slate-400' }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
                 </svg>
-                <span class="text-sm">Latihan &amp; Tugas</span>
+                <span class="text-sm">Tugas</span>
             </a>
 
             <!-- Kuis & Ujian -->

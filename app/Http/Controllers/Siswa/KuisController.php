@@ -307,6 +307,7 @@ class KuisController extends Controller
             'siswa' => $siswa,
             'soalList' => $soalList,
             'urutanOpsi' => $urutanOpsi,
+            'bobotPerSoal' => $kuis->bobotPerSoal(),
             'riwayatJawaban' => $sesi->jawaban_draf ?? [],
             'sisaDetik' => $sisaDetik,
             'jumlahPelanggaran' => $jumlahPelanggaran,
@@ -512,8 +513,8 @@ class KuisController extends Controller
      */
     private function simpanJawaban($kuis, $sesi, $jawabanSiswa)
     {
-        $totalSoal = $kuis->soalKuis->count();
-        $bobotDefault = $totalSoal > 0 ? (100 / $totalSoal) : 10;
+        // bobot tiap soal; soal tanpa bobot mendapat bagian rata dari total 100
+        $bobotPerSoal = $kuis->bobotPerSoal();
 
         $totalSkorPG = 0;
         $jumlahBenar = 0;
@@ -523,12 +524,12 @@ class KuisController extends Controller
         try {
             foreach ($kuis->soalKuis as $soal) {
                 $jawaban = $jawabanSiswa[$soal->id] ?? null;
-                $bobotSoal = !empty($soal->bobot) ? $soal->bobot : $bobotDefault;
+                $bobotSoal = $bobotPerSoal[$soal->id];
                 $skor = null; // soal esai dinilai manual oleh guru
 
                 if ($soal->jenis_soal === 'pilihan_ganda') {
                     if (!empty($jawaban) && strtoupper(trim($jawaban)) === strtoupper(trim($soal->kunci_jawaban))) {
-                        $skor = round($bobotSoal);
+                        $skor = $bobotSoal;
                         $totalSkorPG += $skor;
                         $jumlahBenar++;
                     } else {

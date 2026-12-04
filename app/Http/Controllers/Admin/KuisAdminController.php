@@ -304,27 +304,27 @@ class KuisAdminController extends Controller
 
         // Simpan soal jika ada
         if (!empty($soalInput) && is_array($soalInput)) {
-            $totalSoalValid = collect($soalInput)->filter(fn($item) => !empty($item['pertanyaan']))->count();
-            $autoBobot = $totalSoalValid > 0 ? round(100 / $totalSoalValid) : 10;
+            $soalValid = collect($soalInput)->filter(fn($item) => !empty($item['pertanyaan']))->values();
 
-            foreach ($soalInput as $item) {
-                if (!empty($item['pertanyaan'])) {
-                    $bobot = ($modeBobot === 'manual' && isset($item['bobot']) && is_numeric($item['bobot']))
-                        ? (int) $item['bobot']
-                        : $autoBobot;
+            // bobot otomatis: total 100 dibagi rata, sisanya +1 ke soal pertama (misal 6 soal = 17,17,17,17,16,16)
+            $bobotOtomatis = SoalKuis::bagiBobotRata($soalValid->count());
 
-                    SoalKuis::create([
-                        'kuis_id'       => $kuis->id,
-                        'jenis_soal'    => $item['jenis_soal'] ?? 'pilihan_ganda',
-                        'pertanyaan'    => $item['pertanyaan'],
-                        'pilihan_a'     => $item['pilihan_a'] ?? null,
-                        'pilihan_b'     => $item['pilihan_b'] ?? null,
-                        'pilihan_c'     => $item['pilihan_c'] ?? null,
-                        'pilihan_d'     => $item['pilihan_d'] ?? null,
-                        'kunci_jawaban' => $item['kunci_jawaban'] ?? null,
-                        'bobot'         => $bobot,
-                    ]);
-                }
+            foreach ($soalValid as $urutan => $item) {
+                $bobot = ($modeBobot === 'manual' && isset($item['bobot']) && is_numeric($item['bobot']))
+                    ? (int) $item['bobot']
+                    : $bobotOtomatis[$urutan];
+
+                SoalKuis::create([
+                    'kuis_id'       => $kuis->id,
+                    'jenis_soal'    => $item['jenis_soal'] ?? 'pilihan_ganda',
+                    'pertanyaan'    => $item['pertanyaan'],
+                    'pilihan_a'     => $item['pilihan_a'] ?? null,
+                    'pilihan_b'     => $item['pilihan_b'] ?? null,
+                    'pilihan_c'     => $item['pilihan_c'] ?? null,
+                    'pilihan_d'     => $item['pilihan_d'] ?? null,
+                    'kunci_jawaban' => $item['kunci_jawaban'] ?? null,
+                    'bobot'         => $bobot,
+                ]);
             }
         }
 
@@ -411,14 +411,15 @@ class KuisAdminController extends Controller
         $submittedSoalIds = [];
 
         if (!empty($soalInput) && is_array($soalInput)) {
-            $validSoalItems = collect($soalInput)->filter(fn($item) => !empty($item['pertanyaan']));
-            $totalSoalValid = $validSoalItems->count();
-            $autoBobot = $totalSoalValid > 0 ? round(100 / $totalSoalValid) : 10;
+            $validSoalItems = collect($soalInput)->filter(fn($item) => !empty($item['pertanyaan']))->values();
 
-            foreach ($validSoalItems as $item) {
+            // bobot otomatis: total 100 dibagi rata, sisanya +1 ke soal pertama (misal 6 soal = 17,17,17,17,16,16)
+            $bobotOtomatis = SoalKuis::bagiBobotRata($validSoalItems->count());
+
+            foreach ($validSoalItems as $urutan => $item) {
                 $bobot = ($modeBobot === 'manual' && isset($item['bobot']) && is_numeric($item['bobot']))
                     ? (int) $item['bobot']
-                    : $autoBobot;
+                    : $bobotOtomatis[$urutan];
 
                 $soalPayload = [
                     'kuis_id'       => $kuis->id,
@@ -864,13 +865,14 @@ class KuisAdminController extends Controller
 
         $totalSkor = 0;
         $butirSoal = [];
+        $bobotPerSoal = $kuis->bobotPerSoal();
 
         foreach ($kuis->soalKuis as $idx => $s) {
             $jwb = $jawabanList->get($s->id);
             $jawabanSiswa = $jwb ? $jwb->jawaban : null;
             $skor = $jwb ? $jwb->skor : null;
-            
-            $bobotSoal = !empty($s->bobot) ? $s->bobot : ($kuis->soalKuis->count() > 0 ? round(100 / $kuis->soalKuis->count()) : 10);
+
+            $bobotSoal = $bobotPerSoal[$s->id];
             
             $isBenar = null;
             if ($s->jenis_soal === 'pilihan_ganda') {

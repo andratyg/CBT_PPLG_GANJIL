@@ -66,6 +66,24 @@ class Kuis extends Model
     }
 
     /**
+     * Bobot tiap soal kuis ini, dengan kunci id soal.
+     * Soal yang bobotnya kosong mendapat bagian rata dari total 100 sesuai urutan soal.
+     *
+     * @return array<int, int>
+     */
+    public function bobotPerSoal(): array
+    {
+        $bobotRata = SoalKuis::bagiBobotRata($this->soalKuis->count());
+
+        $hasil = [];
+        foreach ($this->soalKuis->values() as $urutan => $soal) {
+            $hasil[$soal->id] = !empty($soal->bobot) ? $soal->bobot : $bobotRata[$urutan];
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Memeriksa apakah kuis/ujian sedang terbuka berdasarkan sakelar is_dibuka dan jadwal waktu_mulai/waktu_selesai.
      */
     public function cekStatusAkses(): array

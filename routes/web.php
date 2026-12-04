@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\Admin\AdministrasiAdminController;
 use App\Http\Controllers\Admin\KuisAdminController;
+use App\Http\Controllers\Admin\LatihanAdminController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\MateriAdminController;
 use App\Http\Controllers\Admin\PresensiController;
 use App\Http\Controllers\Admin\TugasAdminController;
 use App\Http\Controllers\Siswa\KuisController;
+use App\Http\Controllers\Siswa\LatihanController;
 use App\Http\Controllers\Siswa\MateriController;
 use App\Http\Controllers\Siswa\NilaiController;
 use App\Http\Controllers\Siswa\TugasController;
@@ -25,6 +27,15 @@ Route::name('siswa.')->group(function () {
     Route::get('/tugas', [TugasController::class, 'index'])->name('tugas');
     Route::get('/tugas/status', [TugasController::class, 'status'])->name('tugas.status');
     Route::post('/tugas/kumpulkan', [TugasController::class, 'kumpulkan'])->name('tugas.kumpul');
+
+    // Latihan bertahap (tahap terbuka berurutan + peringkat XP)
+    Route::get('/latihan', [LatihanController::class, 'index'])->name('latihan.index');
+    Route::get('/latihan/peringkat', [LatihanController::class, 'peringkat'])->name('latihan.peringkat');
+    Route::get('/latihan/tahap/{id}', [LatihanController::class, 'tahap'])->name('latihan.tahap');
+    Route::get('/latihan/soal/{id}', [LatihanController::class, 'soal'])->name('latihan.soal');
+    Route::post('/latihan/soal/{id}/jawab', [LatihanController::class, 'jawab'])->name('latihan.jawab');
+    Route::post('/latihan/soal/{id}/hint', [LatihanController::class, 'hint'])->name('latihan.hint');
+    Route::post('/latihan/soal/{id}/solusi', [LatihanController::class, 'solusi'])->name('latihan.solusi');
 
     // Kuis & Ujian
     Route::get('/kuis', [KuisController::class, 'index'])->name('kuis.index');
@@ -97,7 +108,16 @@ Route::middleware(['guru.auth'])->group(function () {
         Route::put('/materi/bab/{id}', [MateriAdminController::class, 'updateBab'])->name('materi.bab.update');
         Route::delete('/materi/bab/{id}', [MateriAdminController::class, 'destroyBab'])->name('materi.bab.destroy');
 
-        // 2. Latihan & Tugas (Penilaian & Feedback)
+        // 2a. Latihan bertahap (tahap, soal pilihan ganda & peringkat XP)
+        Route::get('/latihan', [LatihanAdminController::class, 'index'])->name('latihan');
+        Route::post('/latihan/tahap', [LatihanAdminController::class, 'storeTahap'])->name('latihan.tahap.store');
+        Route::put('/latihan/tahap/{id}', [LatihanAdminController::class, 'updateTahap'])->name('latihan.tahap.update');
+        Route::delete('/latihan/tahap/{id}', [LatihanAdminController::class, 'destroyTahap'])->name('latihan.tahap.destroy');
+        Route::post('/latihan/soal', [LatihanAdminController::class, 'storeSoal'])->name('latihan.soal.store');
+        Route::put('/latihan/soal/{id}', [LatihanAdminController::class, 'updateSoal'])->name('latihan.soal.update');
+        Route::delete('/latihan/soal/{id}', [LatihanAdminController::class, 'destroySoal'])->name('latihan.soal.destroy');
+
+        // 2b. Tugas (Pengumpulan berkas, Penilaian & Feedback)
         Route::get('/tugas', [TugasAdminController::class, 'index'])->name('tugas');
         Route::post('/tugas', [TugasAdminController::class, 'store'])->name('tugas.store');
         Route::put('/tugas/{id}', [TugasAdminController::class, 'update'])->name('tugas.update');

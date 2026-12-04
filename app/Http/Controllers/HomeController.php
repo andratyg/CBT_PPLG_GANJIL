@@ -70,7 +70,7 @@ class HomeController extends Controller
                 'judul'         => $tugas->judul,
                 'meta'          => $tugas->deadline ? Carbon::parse($tugas->deadline)->translatedFormat('d M Y') : 'Tanpa Tenggat',
                 'submeta'       => $isPast ? 'Tenggat Terlewati' : 'Aktif Dikumpul',
-                'instruksi'     => $tugas->instruksi ?: 'Unggah berkas jawaban pada menu Latihan & Tugas sesuai format yang ditentukan guru.',
+                'instruksi'     => $tugas->instruksi ?: 'Unggah berkas jawaban pada menu Tugas sesuai format yang ditentukan guru.',
                 'deadline_full' => $tugas->deadline ? Carbon::parse($tugas->deadline)->translatedFormat('d M Y, H:i') . ' WIB' : 'Fleksibel tanpa tenggat',
                 'kkm'           => 75,
                 'is_late'       => $isPast,

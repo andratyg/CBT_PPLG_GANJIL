@@ -2,6 +2,7 @@
 
 namespace App\Services\Kuis;
 
+use App\Models\SoalKuis;
 use Illuminate\Support\Collection;
 
 /**
@@ -51,13 +52,14 @@ class AnalisisButirSoal
             ->groupBy(fn ($j) => (int) data_get($j, 'soal_id'))
             ->map(fn (Collection $baris) => $baris->keyBy(fn ($j) => (int) data_get($j, 'siswa_id')));
 
-        $bobotBawaan = $soal->count() > 0 ? round(100 / $soal->count()) : 10;
+        // soal tanpa bobot mendapat bagian rata dari total 100, sama seperti saat penilaian
+        $bobotBawaan = SoalKuis::bagiBobotRata($soal->count());
 
         $butir = $soal->map(function ($s, int $i) use ($indeks, $kelompok, $bisaDayaPembeda, $bobotBawaan) {
             $jawabanSoal = $indeks->get((int) data_get($s, 'id'), collect());
 
             $hasil = data_get($s, 'jenis_soal') === 'esai'
-                ? $this->analisisEsai($s, $jawabanSoal, $kelompok, $bisaDayaPembeda, $bobotBawaan)
+                ? $this->analisisEsai($s, $jawabanSoal, $kelompok, $bisaDayaPembeda, $bobotBawaan[$i])
                 : $this->analisisPilihanGanda($s, $jawabanSoal, $kelompok, $bisaDayaPembeda);
 
             $hasil['kategori_p'] = $this->kategoriKesukaran($hasil['p']);

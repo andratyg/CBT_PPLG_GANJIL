@@ -17,7 +17,7 @@ class GuruSeeder extends Seeder
         $guruData = [
             [
                 'nama' => 'Ibu Yayu Sri Rahayu, S.Pd.',
-                'email' => 'yayu.srirahayu@sekolah.sch.id',
+                'email' => 'yayusrirahayu@smkwikrama.sch.id',
                 'password' => Hash::make('password123'),
             ],
         ];
