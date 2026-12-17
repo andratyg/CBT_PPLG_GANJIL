@@ -450,7 +450,7 @@
                         Pantau Progres &amp; Nilai Kamu
                     </h2>
                     <p class="text-sm text-[#374B58] leading-relaxed">
-                        Ketik namamu atau pilih rombel untuk melihat ringkasan nilai serta status tugas secara langsung di beranda sebelum membuka halaman rapor lengkap.
+                        Masuk dengan nama dan kode aksesmu untuk melihat ringkasan nilai serta status tugas langsung di beranda sebelum membuka halaman rapor lengkap.
                     </p>
                 </div>
 
@@ -474,53 +474,33 @@
                         </span>
                     </div>
 
-                    <div class="mb-2.5">
-                        <label for="guest-siswa-search" class="sr-only">Cari nama siswa cepat</label>
-                        <div class="flex items-center gap-2 px-3 py-2 bg-[#F7EEDB] border border-[#CBB99B] rounded-xl focus-within:ring-2 focus-within:ring-[#B83B2A]/30">
-                            <i class="ri-search-line text-[#9C3022] shrink-0" aria-hidden="true"></i>
-                            <input type="text" id="guest-siswa-search" placeholder="Ketik cepat nama siswa atau NIS..." oninput="filterGuestSiswa()"
-                                   class="w-full bg-transparent text-xs sm:text-sm font-medium text-[#17242C] placeholder-[#6B5D47] focus:outline-none min-h-[28px]" />
+                    {{-- Identitas siswa: ringkasan hanya untuk siswa yang sudah masuk dengan kode akses --}}
+                    @if ($activeSiswa)
+                        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#F7EEDB] border border-[#CBB99B] rounded-xl">
+                            <p class="text-xs sm:text-sm text-[#374B58] min-w-0 truncate">
+                                Masuk sebagai <strong class="text-[#17242C]">{{ $activeSiswa->nama }}</strong> ({{ $activeSiswa->rombel ?? '-' }})
+                            </p>
+                            <form action="{{ route('siswa.keluar') }}" method="POST" class="shrink-0">
+                                @csrf
+                                <button type="submit" class="text-xs font-bold text-[#9C3022] hover:underline cursor-pointer">Bukan kamu? Keluar</button>
+                            </form>
                         </div>
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
-                        <div class="flex-1 min-w-0">
-                            <label for="guest-rombel" class="block text-[11px] font-bold text-[#243642] uppercase tracking-wider mb-1">
-                                Rombel
-                            </label>
-                            <select id="guest-rombel" onchange="filterGuestSiswa()"
-                                    class="w-full min-h-[44px] px-3 py-2 bg-[#F7EEDB] border border-[#CBB99B] rounded-xl text-sm font-medium text-[#17242C] focus:outline-none focus:ring-2 focus:ring-[#B83B2A]/30">
-                                <option value="">Semua Rombel</option>
-                                @foreach($daftarRombel as $r)
-                                    <option value="{{ $r }}" {{ ($activeSiswa && $activeSiswa->rombel === $r) ? 'selected' : '' }}>
-                                        {{ $r }}
-                                    </option>
-                                @endforeach
-                            </select>
+                    @else
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-3 bg-[#F7EEDB] border border-[#CBB99B] rounded-xl">
+                            <p class="text-xs sm:text-sm text-[#374B58]">Masuk dengan nama dan kode aksesmu (awalnya NIS) untuk melihat ringkasan nilai dan tugas.</p>
+                            <button type="button" onclick="bukaMasukSiswa('{{ route('home', [], false) }}#portal-siswa-cepat')"
+                                    class="shrink-0 min-h-[44px] px-4 py-2 rounded-xl bg-[#B83B2A] hover:bg-[#9C3022] text-white text-xs sm:text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                                <i class="ri-login-circle-line text-base" aria-hidden="true"></i>
+                                <span>Masuk Siswa</span>
+                            </button>
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <label for="guest-siswa" class="block text-[11px] font-bold text-[#243642] uppercase tracking-wider mb-1">
-                                Nama Siswa
-                            </label>
-                            <select id="guest-siswa" onchange="loadGuestStudentSummary()"
-                                    class="w-full min-h-[44px] px-3 py-2 bg-[#F7EEDB] border border-[#CBB99B] rounded-xl text-sm font-medium text-[#17242C] focus:outline-none focus:ring-2 focus:ring-[#B83B2A]/30">
-                                <option value="">Pilih nama siswa...</option>
-                                @foreach($daftarSiswa as $s)
-                                    <option value="{{ $s->id }}"
-                                            data-rombel="{{ $s->rombel }}"
-                                            {{ ($activeSiswa && (int) $activeSiswa->id === (int) $s->id) ? 'selected' : '' }}>
-                                        {{ $s->nama }} ({{ $s->rombel ?? '-' }})
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
+                    @endif
 
                     {{-- Live Preview Ringkasan Siswa dari DB --}}
                     <div id="guest-mini-summary" class="mt-3 p-3.5 rounded-xl bg-[#F7EEDB] border border-[#DFCEB2]">
                         <p id="guest-summary-placeholder" class="text-xs text-[#374B58] flex items-center gap-2">
                             <i class="ri-user-smile-line text-base text-[#9C3022] shrink-0" aria-hidden="true"></i>
-                            <span>Pilih namamu di atas untuk menampilkan pratinjau nilai dan tugas secara langsung.</span>
+                            <span>Ringkasan nilai dan tugas muncul di sini setelah kamu masuk.</span>
                         </p>
                         <div id="guest-summary-loading" class="hidden text-xs font-semibold text-[#374B58] flex items-center gap-2">
                             <i class="ri-loader-4-line animate-spin text-base text-[#9C3022]" aria-hidden="true"></i>
@@ -556,10 +536,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <p id="guest-portal-error" class="hidden mt-2 text-xs font-semibold text-rose-800" role="alert">
-                        Silakan pilih nama siswa terlebih dahulu.
-                    </p>
 
                     <div class="mt-3 flex flex-col sm:flex-row gap-2.5">
                         <button type="button" onclick="bukaPortalSiswa('nilai')"
@@ -667,7 +643,6 @@
 
 @push('scripts')
 <script>
-    const guestStudents = @json($daftarSiswa);
     const initialActiveSiswaId = @json(optional($activeSiswa)->id);
     const babMapData = @json($babJsonMap);
     const aktivitasMapData = @json($aktivitasJson);
@@ -956,11 +931,11 @@
 
         const statusRow = document.getElementById('apm-student-status-row');
         const statusVal = document.getElementById('apm-student-status-val');
-        const siswaId = document.getElementById('guest-siswa')?.value;
+        const siswaId = initialActiveSiswaId;
         if (statusRow) statusRow.classList.add('hidden');
 
         if (!isEval && siswaId && statusRow && statusVal) {
-            fetch(`/tugas/status?siswa_id=${encodeURIComponent(siswaId)}`, {
+            fetch("{{ route('siswa.tugas.status') }}", {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(r => r.json())
@@ -991,85 +966,19 @@
     // -------------------------------------------------------------------------
     // PORTAL SISWA: FILTER + SEARCH + LIVE RINGKASAN PROGRES
     // -------------------------------------------------------------------------
-    function filterGuestSiswa() {
-        const rombelSelect = document.getElementById('guest-rombel');
-        const siswaSelect = document.getElementById('guest-siswa');
-        const searchInput = document.getElementById('guest-siswa-search');
-        if (!rombelSelect || !siswaSelect) return;
-
-        const selectedRombel = rombelSelect.value;
-        const query = (searchInput?.value || '').trim().toLowerCase();
-        const savedLsId = localStorage.getItem('cbt_student_id');
-        const previousValue = siswaSelect.value || (initialActiveSiswaId ? String(initialActiveSiswaId) : (savedLsId || ''));
-
-        siswaSelect.innerHTML = '';
-        const defaultOpt = document.createElement('option');
-        defaultOpt.value = '';
-        defaultOpt.textContent = 'Pilih nama siswa...';
-        siswaSelect.appendChild(defaultOpt);
-
-        let restored = false;
-        let firstMatchId = '';
-        guestStudents.forEach(function (s) {
-            if (selectedRombel && s.rombel !== selectedRombel) return;
-            if (query) {
-                const hay = ((s.nama || '') + ' ' + (s.nis || '') + ' ' + (s.rombel || '')).toLowerCase();
-                if (!hay.includes(query)) return;
-            }
-            const opt = document.createElement('option');
-            opt.value = String(s.id);
-            opt.textContent = s.nama + ' (' + (s.rombel || '-') + ')';
-            if (!firstMatchId) firstMatchId = String(s.id);
-            if (previousValue && String(s.id) === String(previousValue)) {
-                opt.selected = true;
-                restored = true;
-            }
-            siswaSelect.appendChild(opt);
-        });
-
-        if (!restored) {
-            siswaSelect.value = query && firstMatchId ? firstMatchId : '';
-        }
-        loadGuestStudentSummary();
-    }
-
+    // ringkasan progres siswa yang sedang masuk (data diambil dari session di server)
     function loadGuestStudentSummary() {
-        const siswaSelect = document.getElementById('guest-siswa');
-        const errEl = document.getElementById('guest-portal-error');
         const phEl = document.getElementById('guest-summary-placeholder');
         const ldEl = document.getElementById('guest-summary-loading');
         const dtEl = document.getElementById('guest-summary-data');
-        if (!siswaSelect) return;
-
-        if (errEl) errEl.classList.add('hidden');
-        const siswaId = siswaSelect.value;
-
-        if (!siswaId) {
-            phEl?.classList.remove('hidden');
-            ldEl?.classList.add('hidden');
-            dtEl?.classList.add('hidden');
-            return;
-        }
-
-        localStorage.setItem('cbt_student_id', siswaId);
-        const foundStudent = guestStudents.find(s => String(s.id) === String(siswaId));
-        if (foundStudent) {
-            localStorage.setItem('cbt_student_name', foundStudent.nama || '');
-            localStorage.setItem('cbt_student_rombel', foundStudent.rombel || '');
-            const navText = document.getElementById('nav-active-student-text');
-            const navPill = document.getElementById('nav-active-student-pill');
-            if (navText && navPill) {
-                navText.textContent = (foundStudent.nama || '').trim().split(/\s+/).slice(0, 2).join(' ');
-                navPill.classList.remove('hidden');
-            }
-        }
+        if (!initialActiveSiswaId) return;
 
         phEl?.classList.add('hidden');
         dtEl?.classList.add('hidden');
         ldEl?.classList.remove('hidden');
 
-        fetch("{{ route('guest.siswa.ringkasan') }}?siswa_id=" + encodeURIComponent(siswaId), {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        fetch("{{ route('guest.siswa.ringkasan') }}", {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         })
         .then(r => r.json())
         .then(data => {
@@ -1097,43 +1006,22 @@
         });
     }
 
+    // buka halaman nilai/tugas; siswa yang belum masuk diminta masuk dulu
     function bukaPortalSiswa(target, tabName = null) {
-        const siswaSelect = document.getElementById('guest-siswa');
-        const errorEl = document.getElementById('guest-portal-error');
-        if (!siswaSelect) return;
+        const baseTarget = (target === 'tugas')
+            ? "{{ route('siswa.tugas', [], false) }}"
+            : "{{ route('siswa.nilai.index', [], false) }}";
+        const tujuan = baseTarget + (tabName ? ('?tab=' + encodeURIComponent(tabName)) : '');
 
-        const siswaId = siswaSelect.value;
-        if (!siswaId) {
-            if (errorEl) errorEl.classList.remove('hidden');
-            siswaSelect.focus();
+        if (!initialActiveSiswaId) {
+            bukaMasukSiswa(tujuan);
             return;
         }
-        if (errorEl) errorEl.classList.add('hidden');
-
-        const baseTarget = (target === 'tugas')
-            ? "{{ route('siswa.tugas') }}"
-            : "{{ route('siswa.nilai.index') }}";
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
-        fetch("{{ route('siswa.session.setActiveSiswa') }}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({ siswa_id: parseInt(siswaId, 10) })
-        })
-        .catch(function () {})
-        .finally(function () {
-            const tabQuery = tabName ? ('&tab=' + encodeURIComponent(tabName)) : '';
-            window.location.href = baseTarget + '?siswa_id=' + encodeURIComponent(siswaId) + tabQuery;
-        });
+        window.location.href = tujuan;
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        filterGuestSiswa();
+        loadGuestStudentSummary();
         updateAllBabCardProgress();
     });
 

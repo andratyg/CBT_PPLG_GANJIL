@@ -27,11 +27,11 @@ class KuisAdminControllerTest extends TestCase
 
         // kembali ke browser siswa (session browser lama dipasang lagi)
         $this->flushSession();
-        $this->withSession(['ujian' => $browserSiswa])
+        $this->withSession(['ujian' => $browserSiswa, 'active_siswa_id' => $siswa->id])
             ->postJson(route('siswa.kuis.heartbeat', $soal->kuis_id), [])
             ->assertJson(['force_submit' => true, 'sisa_detik' => 0]);
 
-        $this->get(route('siswa.kuis.kerjakan', ['id' => $soal->kuis_id, 'siswa_id' => $siswa->id]))
+        $this->get(route('siswa.kuis.kerjakan', $soal->kuis_id))
             ->assertRedirect(route('siswa.nilai.index', ['siswa_id' => $siswa->id]));
 
         $this->assertSame('A', JawabanKuis::sole()->jawaban);
@@ -97,8 +97,9 @@ class KuisAdminControllerTest extends TestCase
      */
     private function mulaiUjianDenganDraf(SoalKuis $soal, Siswa $siswa, string $jawaban): array
     {
+        $this->post(route('siswa.masuk'), ['siswa_id' => $siswa->id, 'kode_akses' => $siswa->nis]);
         $this->postJson(route('siswa.kuis.cekToken'), ['token' => $soal->kuis->token])->assertJson(['success' => true]);
-        $this->get(route('siswa.kuis.kerjakan', ['id' => $soal->kuis_id, 'siswa_id' => $siswa->id]))->assertOk();
+        $this->get(route('siswa.kuis.kerjakan', $soal->kuis_id))->assertOk();
         $this->postJson(route('siswa.kuis.heartbeat', $soal->kuis_id), ['jawaban' => [$soal->id => $jawaban]])
             ->assertJson(['draf_tersimpan' => true]);
 

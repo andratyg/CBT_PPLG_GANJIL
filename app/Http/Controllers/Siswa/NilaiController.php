@@ -10,7 +10,6 @@ use App\Models\Kuis;
 use App\Models\NilaiSiswaKolom;
 use App\Models\PengumpulanTugas;
 use App\Models\Presensi;
-use App\Models\Rombel;
 use App\Models\Siswa;
 use App\Models\Tugas;
 use Illuminate\Http\Request;
@@ -22,34 +21,11 @@ class NilaiController extends Controller
      */
     public function index(Request $request)
     {
-        $allStudents = Siswa::orderBy('nama')->get();
-        $daftarRombel = Rombel::orderBy('nama')->pluck('nama');
-        if ($daftarRombel->isEmpty()) {
-            $daftarRombel = Siswa::whereNotNull('rombel')->distinct()->pluck('rombel');
-        }
+        // nilai hanya ditampilkan untuk siswa yang sudah masuk dengan kode akses
+        $activeSiswa = Siswa::yangMasuk();
 
-        $siswaId = $request->query('siswa_id');
-        $showPilihModal = false;
-        $activeSiswa = null;
-
-        if ($siswaId) {
-            $activeSiswa = Siswa::find($siswaId);
-            if ($activeSiswa) {
-                session(['active_siswa_id' => $activeSiswa->id]);
-            }
-        } elseif (session()->has('active_siswa_id')) {
-            $activeSiswa = Siswa::find(session('active_siswa_id'));
-        }
-
-        // Tampilkan modal pilihan nama / identitas jika parameter siswa_id tidak disertakan dan belum ada siswa aktif di session
-        if (!$request->has('siswa_id') && !session()->has('active_siswa_id')) {
-            $showPilihModal = true;
-        }
-
-        // Jika tidak ada ID siswa di parameter atau session, ambil siswa pertama sebagai default latar belakang
-        if (!$activeSiswa && $allStudents->isNotEmpty()) {
-            $activeSiswa = $allStudents->first();
-        }
+        // belum masuk: tampilkan jendela masuk siswa, tanpa nilai siswa mana pun di belakangnya
+        $showPilihModal = !$activeSiswa;
 
         $rataTugas = 0;
         $rataKuis = 0;
@@ -336,8 +312,6 @@ class NilaiController extends Controller
         return view('siswa.nilai.index', [
             'showPilihModal'      => $showPilihModal,
             'activeSiswa'         => $activeSiswa,
-            'allStudents'         => $allStudents,
-            'daftarRombel'        => $daftarRombel,
             'rataTugas'           => $rataTugas,
             'rataKuis'            => $rataKuis,
             'totalKeaktifan'      => $totalKeaktifan,

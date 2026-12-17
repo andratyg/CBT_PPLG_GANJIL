@@ -9,7 +9,6 @@ use App\Models\Kuis;
 use App\Models\Materi;
 use App\Models\PengumpulanTugas;
 use App\Models\Presensi;
-use App\Models\Rombel;
 use App\Models\Siswa;
 use App\Models\Tugas;
 use Carbon\Carbon;
@@ -78,21 +77,12 @@ class HomeController extends Controller
             ]);
         }
 
-        $daftarRombel = Rombel::orderBy('nama')->pluck('nama');
-        if ($daftarRombel->isEmpty()) {
-            $daftarRombel = Siswa::whereNotNull('rombel')->distinct()->orderBy('rombel')->pluck('rombel');
-        }
-
-        $daftarSiswa = Siswa::select('id', 'nama', 'nis', 'rombel', 'rayon')->orderBy('nama')->get();
-        $activeSiswa = session()->has('active_siswa_id')
-            ? $daftarSiswa->firstWhere('id', (int) session('active_siswa_id'))
-            : null;
+        // siswa yang sudah masuk dengan kode akses (daftar nama ada di jendela masuk siswa)
+        $activeSiswa = Siswa::yangMasuk();
 
         return view('home', [
             'daftarBabTerbaru'  => $daftarBabTerbaru,
             'aktivitasTerbaru'  => $aktivitasTerbaru->take(8),
-            'daftarRombel'      => $daftarRombel,
-            'daftarSiswa'       => $daftarSiswa,
             'activeSiswa'       => $activeSiswa,
             'totalMateri'       => Materi::count(),
             'totalTugas'        => Tugas::count(),
@@ -103,19 +93,17 @@ class HomeController extends Controller
     /**
      * Mengembalikan ringkasan progres nyata dari database untuk siswa terpilih di beranda.
      */
-    public function ringkasanSiswa(Request $request)
+    public function ringkasanSiswa()
     {
-        $siswaId = (int) $request->query('siswa_id');
-        $siswa = Siswa::select('id', 'nama', 'nis', 'rombel', 'rayon')->find($siswaId);
+        // ringkasan hanya untuk siswa yang sudah masuk dengan kode akses
+        $siswa = Siswa::yangMasuk();
 
         if (!$siswa) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data siswa tidak ditemukan.',
-            ], 404);
+                'message' => 'Masuk dulu dengan nama dan kode aksesmu.',
+            ], 401);
         }
-
-        session(['active_siswa_id' => $siswa->id]);
 
         $totalTugas = Tugas::count();
         $pengumpulan = PengumpulanTugas::where('siswa_id', $siswa->id)->get();

@@ -17,10 +17,7 @@ class LatihanController extends Controller
      */
     public function index(Request $request)
     {
-        // 1. siswa aktif bisa dipilih lewat ?siswa_id= lalu disimpan di session (sama seperti halaman tugas)
-        if ($request->filled('siswa_id') && Siswa::where('id', $request->query('siswa_id'))->exists()) {
-            session(['active_siswa_id' => (int) $request->query('siswa_id')]);
-        }
+        // 1. siswa aktif = siswa yang sudah masuk dengan kode akses
         $activeSiswa = $this->siswaAktif();
 
         // 2. tahap dengan status untuk siswa ini
@@ -37,7 +34,6 @@ class LatihanController extends Controller
         }
 
         return view('siswa.latihan.index', [
-            'daftarSiswa' => Siswa::orderBy('rombel')->orderBy('nama')->get(['id', 'nama', 'nis', 'rombel']),
             'activeSiswa' => $activeSiswa,
             'daftarTahap' => $daftarTahap,
             'totalXp' => $totalXp,
@@ -54,7 +50,7 @@ class LatihanController extends Controller
         // 1. siswa wajib dipilih dulu
         $activeSiswa = $this->siswaAktif();
         if (!$activeSiswa) {
-            return redirect()->route('siswa.latihan.index')->with('error', 'Pilih namamu dulu sebelum mengerjakan latihan.');
+            return redirect()->route('siswa.latihan.index')->with('error', 'Masuk dulu dengan nama dan kode aksesmu sebelum mengerjakan latihan.');
         }
 
         // 2. tahap harus sudah terbuka untuk siswa ini
@@ -226,9 +222,7 @@ class LatihanController extends Controller
      */
     private function siswaAktif(): ?Siswa
     {
-        $siswaId = session('active_siswa_id');
-
-        return $siswaId ? Siswa::find($siswaId) : null;
+        return Siswa::yangMasuk();
     }
 
     /**
@@ -240,7 +234,7 @@ class LatihanController extends Controller
     {
         $activeSiswa = $this->siswaAktif();
         if (!$activeSiswa) {
-            return redirect()->route('siswa.latihan.index')->with('error', 'Pilih namamu dulu sebelum mengerjakan latihan.');
+            return redirect()->route('siswa.latihan.index')->with('error', 'Masuk dulu dengan nama dan kode aksesmu sebelum mengerjakan latihan.');
         }
 
         $soal = SoalLatihan::findOrFail($soalId);

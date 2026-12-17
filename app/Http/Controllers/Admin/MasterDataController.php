@@ -71,6 +71,14 @@ class MasterDataController extends Controller
             ->editColumn('rayon', function ($row) {
                 return '<span class="text-slate-600">' . e($row->rayon ?? '-') . '</span>';
             })
+            ->addColumn('status_kode', function ($row) {
+                // guru hanya melihat status kode akses, bukan kodenya
+                if ($row->kodeAksesMasihNis()) {
+                    return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Masih NIS</span>';
+                }
+
+                return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Sudah diganti</span>';
+            })
             ->addColumn('aksi', function ($row) {
                 $btnEdit = '<button type="button" onclick="openModalEditSiswa(' . $row->id . ', \'' . addslashes(e($row->nis)) . '\', \'' . addslashes(e($row->nama)) . '\', \'' . addslashes(e($row->rombel)) . '\', \'' . addslashes(e($row->rayon ?? '')) . '\')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer" title="Edit Siswa">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -88,9 +96,22 @@ class MasterDataController extends Controller
                     </button>
                 </form>';
 
-                return '<div class="inline-flex items-center justify-end gap-1.5 w-full">' . $btnEdit . $btnDelete . '</div>';
+                // tombol reset hanya muncul kalau siswa sudah mengganti kode aksesnya
+                $btnReset = '';
+                if (!$row->kodeAksesMasihNis()) {
+                    $btnReset = '<form action="' . route('admin.master.siswa.reset-kode-akses', $row->id) . '" method="POST" class="inline" onsubmit="return confirm(\'Reset kode akses ' . addslashes(e($row->nama)) . ' supaya kembali menjadi NIS?\')">
+                        ' . csrf_field() . '
+                        <button type="submit" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer" title="Reset kode akses ke NIS">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+                            </svg>
+                        </button>
+                    </form>';
+                }
+
+                return '<div class="inline-flex items-center justify-end gap-1.5 w-full">' . $btnReset . $btnEdit . $btnDelete . '</div>';
             })
-            ->rawColumns(['nis', 'nama', 'rombel', 'rayon', 'aksi'])
+            ->rawColumns(['nis', 'nama', 'rombel', 'rayon', 'status_kode', 'aksi'])
             ->make(true);
     }
 
@@ -183,6 +204,22 @@ class MasterDataController extends Controller
         }
 
         return redirect()->route('admin.administrasi', ['tab' => 'siswa'])->with('success', "Data siswa {$siswa->nama} berhasil diperbarui!");
+    }
+
+    /**
+     * Reset kode akses siswa supaya kembali menjadi NIS (misalnya siswa lupa kodenya)
+     */
+    public function resetKodeAksesSiswa(int $id)
+    {
+        $siswa = Siswa::findOrFail($id);
+
+        // kode akses kosong = kembali memakai NIS
+        $siswa->kode_akses = null;
+        $siswa->save();
+
+        // tetap di rombel siswa itu supaya guru bisa langsung melihat statusnya
+        return redirect()->route('admin.administrasi', ['tab' => 'siswa', 'rombel' => $siswa->rombel])
+            ->with('success', "Kode akses {$siswa->nama} sudah dikembalikan menjadi NIS.");
     }
 
     /**

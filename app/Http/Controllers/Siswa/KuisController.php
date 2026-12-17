@@ -42,7 +42,10 @@ class KuisController extends Controller
                 ];
             });
 
-        return view('siswa.kuis.index', compact('daftarKuisInfo'));
+        return view('siswa.kuis.index', [
+            'daftarKuisInfo' => $daftarKuisInfo,
+            'siswaMasuk' => Siswa::yangMasuk(),
+        ]);
     }
 
     /**
@@ -89,17 +92,20 @@ class KuisController extends Controller
         // Catat di session bahwa browser ini sudah memasukkan token yang benar untuk kuis ini
         session(['ujian.' . $kuis->id . '.token' => strtoupper((string) $kuis->token)]);
 
-        // Ambil daftar siswa untuk rombel kuis tersebut
+        // Ambil daftar siswa untuk rombel kuis tersebut (tanpa NIS, karena NIS adalah kode akses awal)
         $siswaQuery = Siswa::query();
         if (!empty($kuis->rombel)) {
             $siswaQuery->where('rombel', $kuis->rombel);
         }
-        $daftarSiswa = $siswaQuery->orderBy('nama')->get(['id', 'nama', 'nis', 'rombel', 'rayon']);
+        $daftarSiswa = $siswaQuery->orderBy('nama')->get(['id', 'nama', 'rombel']);
 
         // Jika rombel spesifik tidak memiliki siswa, ambil semua siswa sebagai fallback
         if ($daftarSiswa->isEmpty()) {
-            $daftarSiswa = Siswa::orderBy('nama')->get(['id', 'nama', 'nis', 'rombel', 'rayon']);
+            $daftarSiswa = Siswa::orderBy('nama')->get(['id', 'nama', 'rombel']);
         }
+
+        // siswa yang sudah masuk di browser ini langsung dikonfirmasi, tidak perlu memilih nama lagi
+        $siswaMasuk = Siswa::yangMasuk();
 
         return response()->json([
             'success' => true,
@@ -116,6 +122,7 @@ class KuisController extends Controller
                 'jumlah_soal' => $kuis->soalKuis()->count(),
             ],
             'siswa' => $daftarSiswa,
+            'siswa_aktif' => $siswaMasuk ? ['id' => $siswaMasuk->id, 'nama' => $siswaMasuk->nama, 'rombel' => $siswaMasuk->rombel] : null,
         ]);
     }
 
@@ -125,10 +132,12 @@ class KuisController extends Controller
     public function kerjakan(Request $request, $id)
     {
         $kuis = Kuis::with('soalKuis')->findOrFail($id);
-        $siswa = Siswa::find($request->query('siswa_id'));
+
+        // ujian dikerjakan atas nama siswa yang sudah masuk dengan kode akses (bukan ?siswa_id= di alamat)
+        $siswa = Siswa::yangMasuk();
 
         if (!$siswa) {
-            return redirect()->route('siswa.kuis.index')->with('error', 'Silakan pilih identitas siswa terlebih dahulu.');
+            return redirect()->route('siswa.kuis.index')->with('error', 'Masuk dulu dengan nama dan kode aksesmu sebelum mengerjakan.');
         }
 
         // data ujian yang tersimpan di session browser ini, contoh isinya:

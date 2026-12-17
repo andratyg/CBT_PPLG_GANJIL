@@ -28,15 +28,15 @@
                             </div>
                             <div class="min-w-0">
                                 <span id="top-student-name" class="text-sm font-bold text-[#17242C] group-hover:text-[#9C3022] transition block leading-snug truncate">
-                                    {{ $activeSiswa ? $activeSiswa->nama : 'Pilih Siswa' }}
+                                    {{ $activeSiswa ? $activeSiswa->nama : 'Belum masuk' }}
                                 </span>
                                 <span id="top-student-sub" class="text-xs text-[#374B58] font-medium block mt-0.5 truncate">
-                                    {{ $activeSiswa ? ($activeSiswa->rombel ?? 'Kelas X') . ' • NIS ' . ($activeSiswa->nis ?? '-') : 'Belum dipilih' }}
+                                    {{ $activeSiswa ? ($activeSiswa->rombel ?? 'Kelas X') . ' • NIS ' . ($activeSiswa->nis ?? '-') : 'Masuk dengan nama & kode akses' }}
                                 </span>
                             </div>
                         </div>
                         <span class="text-xs font-bold text-[#9C3022] bg-[#EFE1C9] border border-[#DFCEB2] px-2.5 py-1 rounded-lg shrink-0">
-                            Ganti Nama
+                            {{ $activeSiswa ? 'Ganti Siswa' : 'Masuk' }}
                         </span>
                     </button>
                 </div>
@@ -262,66 +262,6 @@
         </div>
     </div>
 
-    <div id="identity-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17242C]/65 backdrop-blur-xs hidden transition-opacity">
-        <div class="relative w-full max-w-lg bg-[#F7EEDB] border border-[#DFCEB2] rounded-2xl shadow-2xl p-6 sm:p-8 animate-modal-pop max-h-[92vh] overflow-y-auto">
-            <button type="button" onclick="closeIdentityModal()" aria-label="Tutup dialog" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#EFE1C9] hover:bg-[#DFCEB2] text-[#17242C] flex items-center justify-center transition cursor-pointer">
-                <i class="ri-close-line text-lg" aria-hidden="true"></i>
-            </button>
-
-            <h2 class="font-display text-xl sm:text-2xl font-bold text-[#17242C] tracking-tight pr-8">
-                Pilih rombel &amp; identitas
-            </h2>
-            <p class="text-xs sm:text-sm text-[#374B58] mt-1 leading-relaxed">
-                Pilih rombel terlebih dahulu, lalu pilih siapa dirimu untuk memulai pengumpulan.
-            </p>
-
-            <div class="mt-5">
-                <label class="block text-[11px] font-bold text-[#374B58] uppercase tracking-wider mb-2">
-                    Langkah 1 - Pilih Rombel
-                </label>
-
-                <div class="border border-[#DFCEB2] rounded-xl overflow-hidden bg-white/75 focus-within:ring-2 focus-within:ring-[#B83B2A]/25 focus-within:border-[#B83B2A] transition">
-                    <div class="flex items-center px-3.5 py-2.5 bg-[#EFE1C9]/70 border-b border-[#DFCEB2]">
-                        <i class="ri-search-line text-[#9C3022] mr-2.5 shrink-0" aria-hidden="true"></i>
-                        <input type="text" id="rombel-search-input" placeholder="Cari rombel..." oninput="debouncedFilterRombel()" class="w-full text-sm font-medium text-[#17242C] placeholder-[#7A6D5B] bg-transparent focus:outline-none" />
-                    </div>
-                    <div id="rombel-options-list" class="max-h-36 overflow-y-auto divide-y divide-[#EFE1C9] text-sm">
-                        @foreach ($daftarRombel as $rombel)
-                            <button type="button" onclick="selectRombel('{{ $rombel }}')" data-rombel="{{ $rombel }}" class="rombel-item w-full px-4 py-2.5 text-left font-medium text-[#17242C] hover:bg-[#EFE1C9] hover:text-[#9C3022] transition flex items-center justify-between cursor-pointer min-h-[42px]">
-                                <span>{{ $rombel }}</span>
-                                <span class="selected-indicator hidden text-[#9C3022]"><i class="ri-check-line text-base font-bold" aria-hidden="true"></i></span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-5">
-                <label class="block text-[11px] font-bold text-[#374B58] uppercase tracking-wider mb-2">
-                    Langkah 2 - Kamu Siapa?
-                </label>
-
-                <div class="border border-[#DFCEB2] rounded-xl overflow-hidden bg-white/75 focus-within:ring-2 focus-within:ring-[#B83B2A]/25 focus-within:border-[#B83B2A] transition">
-                    <div class="flex items-center px-3.5 py-2.5 bg-[#EFE1C9]/70 border-b border-[#DFCEB2]">
-                        <i class="ri-search-line text-[#9C3022] mr-2.5 shrink-0" aria-hidden="true"></i>
-                        <input type="text" id="student-search-input" placeholder="Ketik nama kamu atau NIS..." oninput="debouncedFilterStudent()" onkeydown="handleStudentSearchKeydown(event)" class="w-full text-sm font-medium text-[#17242C] placeholder-[#7A6D5B] bg-transparent focus:outline-none" />
-                    </div>
-                    <div id="student-options-list" class="max-h-56 overflow-y-auto divide-y divide-[#EFE1C9] text-sm">
-                        <div class="px-4 py-8 text-center text-xs text-[#374B58]">
-                            Pilih rombel terlebih dahulu di atas
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-6 pt-5 border-t border-[#DFCEB2] flex items-center justify-end">
-                <button type="button" id="confirm-identity-btn" disabled onclick="confirmSelectedIdentity()" class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-sm transition-all duration-200 cursor-not-allowed bg-[#DFCEB2] text-[#6B5D47] flex items-center justify-center gap-2 min-h-[46px]">
-                    <span>Pilih Nama Kamu Terlebih Dahulu</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
     <div id="detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17242C]/65 backdrop-blur-xs hidden transition-opacity">
         <div class="relative w-full max-w-md bg-[#F7EEDB] border border-[#DFCEB2] rounded-2xl shadow-2xl p-6 sm:p-7 animate-modal-pop text-left">
             <button type="button" onclick="closeDetailModal()" aria-label="Tutup detail" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#EFE1C9] hover:bg-[#DFCEB2] text-[#17242C] flex items-center justify-center transition cursor-pointer">
@@ -368,66 +308,26 @@
 
 @push('scripts')
     <script>
-        const allStudents = @json($daftarSiswa);
+        // siswa yang sudah masuk dengan kode akses (null kalau belum masuk)
+        const siswaMasuk = {{ \Illuminate\Support\Js::from($activeSiswa?->only(['id', 'nama', 'nis', 'rombel', 'rayon'])) }};
         let selectedRombel = '';
         let selectedStudent = null;
-        let pendingTaskTarget = null;
         let selectedFiles = {};
         let studentSubmissions = {};
-        let tempSelectedStudent = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             initStudentIdentity();
         });
 
         function initStudentIdentity() {
-            @if(isset($activeSiswa) && $activeSiswa)
-                const serverStudent = allStudents.find(s => String(s.id) === String('{{ $activeSiswa->id }}'));
-                if (serverStudent) {
-                    setStudentIdentity(serverStudent);
-                    return;
-                }
-            @endif
-
-            const savedId = localStorage.getItem('cbt_student_id');
-            if (savedId) {
-                const found = allStudents.find(s => String(s.id) === String(savedId));
-                if (found) {
-                    setStudentIdentity(found);
-                    return;
-                }
-            }
-
-            if (allStudents.length > 0) {
-                setStudentIdentity(allStudents[0]);
+            if (siswaMasuk) {
+                setStudentIdentity(siswaMasuk);
             }
         }
 
         function setStudentIdentity(student) {
             selectedStudent = student;
             selectedRombel = student.rombel || '';
-            localStorage.setItem('cbt_student_id', student.id);
-            localStorage.setItem('cbt_student_name', student.nama);
-            localStorage.setItem('cbt_student_rombel', student.rombel || '');
-
-            const navText = document.getElementById('nav-active-student-text');
-            const navPill = document.getElementById('nav-active-student-pill');
-            if (navText && navPill) {
-                navText.textContent = (student.nama || '').trim().split(/\s+/).slice(0, 2).join(' ');
-                navPill.classList.remove('hidden');
-            }
-
-            const syncData = new FormData();
-            syncData.append('siswa_id', student.id);
-            fetch("{{ route('siswa.session.setActiveSiswa') }}", {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: syncData
-            }).catch(() => {});
-
             const initials = (student.nama || '').trim().split(/\s+/).filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'SW';
             const initialEl = document.getElementById('top-student-initial');
             if (initialEl) initialEl.textContent = initials;
@@ -453,7 +353,7 @@
         }
 
         function fetchSubmissionsForStudent(studentId) {
-            fetch(`/tugas/status?siswa_id=${studentId}`, {
+            fetch("{{ route('siswa.tugas.status') }}", {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(res => res.json())
@@ -582,176 +482,9 @@
             sortTugasCards();
         }
 
-        function openIdentityModal(taskId = null) {
-            pendingTaskTarget = taskId;
-            tempSelectedStudent = selectedStudent ? { ...selectedStudent } : null;
-
-            const rombelSearch = document.getElementById('rombel-search-input');
-            if (rombelSearch) {
-                rombelSearch.value = '';
-                filterRombelList();
-            }
-            const studentSearch = document.getElementById('student-search-input');
-            if (studentSearch) studentSearch.value = '';
-
-            document.getElementById('identity-modal').classList.remove('hidden');
-
-            if (selectedRombel) {
-                highlightSelectedRombel(selectedRombel);
-                renderStudentsForRombel(selectedRombel);
-            }
-            checkConfirmButtonState();
-        }
-
-        function closeIdentityModal() {
-            document.getElementById('identity-modal').classList.add('hidden');
-            pendingTaskTarget = null;
-        }
-
-        function selectRombel(rombel) {
-            selectedRombel = rombel;
-            highlightSelectedRombel(rombel);
-
-            const studentSearch = document.getElementById('student-search-input');
-            if (studentSearch) studentSearch.value = '';
-
-            const cleanRombel = (rombel || '').trim().toLowerCase();
-            if (tempSelectedStudent && (tempSelectedStudent.rombel || '').trim().toLowerCase() !== cleanRombel) {
-                tempSelectedStudent = null;
-            } else if (!tempSelectedStudent && selectedStudent && (selectedStudent.rombel || '').trim().toLowerCase() !== cleanRombel) {
-                tempSelectedStudent = null;
-            }
-
-            renderStudentsForRombel(rombel);
-            checkConfirmButtonState();
-        }
-
-        function highlightSelectedRombel(rombel) {
-            const cleanTarget = (rombel || '').trim().toLowerCase();
-            document.querySelectorAll('.rombel-item').forEach(el => {
-                const elRombel = (el.getAttribute('data-rombel') || '').trim().toLowerCase();
-                const isMatch = elRombel === cleanTarget;
-                el.classList.toggle('bg-[#EFE1C9]', isMatch);
-                el.classList.toggle('text-[#9C3022]', isMatch);
-                el.classList.toggle('font-bold', isMatch);
-                const ind = el.querySelector('.selected-indicator');
-                if (ind) ind.classList.toggle('hidden', !isMatch);
-            });
-        }
-
-        function renderStudentsForRombel(rombel) {
-            const listEl = document.getElementById('student-options-list');
-            const searchVal = document.getElementById('student-search-input')?.value.toLowerCase().trim() || '';
-
-            if (!rombel) {
-                listEl.innerHTML = `<div class="px-4 py-8 text-center text-xs text-[#374B58]">Pilih rombel terlebih dahulu di atas</div>`;
-                return;
-            }
-
-            const cleanRombel = (rombel || '').trim().toLowerCase();
-            const filtered = allStudents.filter(s => {
-                const studentRombel = (s.rombel || '').trim().toLowerCase();
-                const matchRombel = !cleanRombel || (studentRombel === cleanRombel);
-                const matchSearch = !searchVal ||
-                    (s.nama || '').toLowerCase().includes(searchVal) ||
-                    (s.nis || '').toLowerCase().includes(searchVal);
-                return matchRombel && matchSearch;
-            });
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="px-4 py-8 text-center text-xs text-[#374B58]">Tidak ada siswa ditemukan di rombel ini</div>`;
-                return;
-            }
-
-            const activeCandidate = tempSelectedStudent || (selectedStudent && (selectedStudent.rombel || '').trim().toLowerCase() === cleanRombel ? selectedStudent : null);
-
-            listEl.innerHTML = filtered.map(s => {
-                const isSelected = activeCandidate && String(activeCandidate.id) === String(s.id);
-                const initials = (s.nama || '').trim().split(/\s+/).filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'SW';
-
-                return `
-                    <button type="button"
-                        onclick="selectStudentCandidate('${s.id}')"
-                        ondblclick="confirmSelectedIdentityDirectly('${s.id}')"
-                        data-id="${s.id}"
-                        class="student-item w-full px-4 py-3 text-left transition-all flex items-center justify-between cursor-pointer ${isSelected ? 'bg-[#EFE1C9] text-[#9C3022] font-bold border-l-4 border-l-[#B83B2A]' : 'text-[#17242C] font-medium hover:bg-[#EFE1C9]/60'}"
-                    >
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full ${isSelected ? 'bg-[#B83B2A] text-white' : 'bg-[#243642] text-[#F5E7CC]'} flex items-center justify-center text-xs font-bold shrink-0 transition-colors">
-                                ${initials}
-                            </div>
-                            <div>
-                                <p class="text-sm font-bold leading-tight ${isSelected ? 'text-[#9C3022]' : 'text-[#17242C]'}">${s.nama}</p>
-                                <p class="text-xs text-[#374B58] font-normal">NIS: ${s.nis || '-'} \u2022 Rayon: ${s.rayon || '-'}</p>
-                            </div>
-                        </div>
-                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${isSelected ? 'border-[#B83B2A] bg-[#B83B2A] text-white' : 'border-[#C9B38F] bg-white'}">
-                            ${isSelected ? '<i class="ri-check-line text-xs font-bold"></i>' : ''}
-                        </div>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function selectStudentCandidate(studentId) {
-            const student = allStudents.find(s => String(s.id) === String(studentId));
-            if (student) {
-                tempSelectedStudent = student;
-                renderStudentsForRombel(selectedRombel);
-                checkConfirmButtonState();
-            }
-        }
-
-        function confirmSelectedIdentityDirectly(studentId) {
-            selectStudentCandidate(studentId);
-            confirmSelectedIdentity();
-        }
-
-        function checkConfirmButtonState() {
-            const btn = document.getElementById('confirm-identity-btn');
-            if (!btn) return;
-
-            const cleanRombel = (selectedRombel || '').trim().toLowerCase();
-            const activeCandidate = tempSelectedStudent || (selectedStudent && (selectedStudent.rombel || '').trim().toLowerCase() === cleanRombel ? selectedStudent : null);
-
-            if (activeCandidate) {
-                btn.disabled = false;
-                btn.className = 'w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-sm transition-all duration-200 cursor-pointer bg-[#B83B2A] hover:bg-[#9C3022] text-white shadow-sm flex items-center justify-center gap-2 min-h-[46px]';
-                const nick = activeCandidate.nama.trim().split(/\s+/)[0];
-                btn.innerHTML = `<span>Lanjut sebagai <strong>${nick}</strong></span><i class="ri-arrow-right-line"></i>`;
-            } else {
-                btn.disabled = true;
-                btn.className = 'w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-sm transition-all duration-200 cursor-not-allowed bg-[#DFCEB2] text-[#6B5D47] flex items-center justify-center min-h-[46px]';
-                btn.innerHTML = `<span>Pilih Nama Kamu Terlebih Dahulu</span>`;
-            }
-        }
-
-        function confirmSelectedIdentity() {
-            const cleanRombel = (selectedRombel || '').trim().toLowerCase();
-            const candidate = tempSelectedStudent || (selectedStudent && (selectedStudent.rombel || '').trim().toLowerCase() === cleanRombel ? selectedStudent : null);
-
-            if (candidate) {
-                setStudentIdentity(candidate);
-                showStudentToast(`Identitas aktif: ${candidate.nama} (${candidate.rombel || 'Kelas X'})`);
-            }
-            closeIdentityModal();
-            if (pendingTaskTarget) {
-                handleStartSubmission(pendingTaskTarget);
-            }
-        }
-
-        function handleStudentSearchKeydown(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const firstBtn = document.querySelector('#student-options-list .student-item');
-                if (firstBtn) {
-                    const id = firstBtn.getAttribute('data-id');
-                    selectStudentCandidate(id);
-                    confirmSelectedIdentity();
-                } else if (tempSelectedStudent) {
-                    confirmSelectedIdentity();
-                }
-            }
+        // pilih / ganti siswa = masuk dengan nama dan kode akses
+        function openIdentityModal() {
+            bukaMasukSiswa(window.location.pathname);
         }
 
         function showStudentToast(message, tone = 'success') {
@@ -761,38 +494,9 @@
             }
         }
 
-        let filterRombelTimer = null;
-        let filterStudentTimer = null;
-
-        function debouncedFilterRombel() {
-            clearTimeout(filterRombelTimer);
-            filterRombelTimer = setTimeout(() => {
-                filterRombelList();
-            }, 250);
-        }
-
-        function filterRombelList() {
-            const query = document.getElementById('rombel-search-input').value.toLowerCase().trim();
-            document.querySelectorAll('.rombel-item').forEach(el => {
-                const text = el.getAttribute('data-rombel').toLowerCase();
-                el.classList.toggle('hidden', !text.includes(query));
-            });
-        }
-
-        function debouncedFilterStudent() {
-            clearTimeout(filterStudentTimer);
-            filterStudentTimer = setTimeout(() => {
-                filterStudentList();
-            }, 250);
-        }
-
-        function filterStudentList() {
-            renderStudentsForRombel(selectedRombel);
-        }
-
         function handleStartSubmission(taskId) {
             if (!selectedStudent) {
-                openIdentityModal(taskId);
+                openIdentityModal();
                 return;
             }
             const initialAction = document.getElementById(`card-${taskId}-initial-action`);
@@ -939,7 +643,6 @@
 
             const formData = new FormData();
             formData.append('tugas_id', taskId);
-            formData.append('siswa_id', selectedStudent.id);
             formData.append('berkas', file);
 
             fetch("{{ route('siswa.tugas.kumpul') }}", {
@@ -1020,12 +723,8 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                closeIdentityModal();
                 closeDetailModal();
             }
-        });
-        document.getElementById('identity-modal').addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) closeIdentityModal();
         });
         document.getElementById('detail-modal').addEventListener('click', (e) => {
             if (e.target === e.currentTarget) closeDetailModal();

@@ -109,6 +109,14 @@
         };
     </script>
 
+    @include('siswa._masuk-modal')
+
+    @if (session('pesan_akses'))
+        <script>
+            document.addEventListener('DOMContentLoaded', () => window.showPortalToast(@json(session('pesan_akses'))));
+        </script>
+    @endif
+
     @stack('scripts')
 </body>
 </html>

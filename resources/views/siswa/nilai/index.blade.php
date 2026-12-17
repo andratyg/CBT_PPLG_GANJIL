@@ -6,7 +6,7 @@
 @push('style')
     <style>
         @media print {
-            nav, footer, .no-print, #pilih-nama-modal { display: none !important; }
+            nav, footer, .no-print, #masuk-siswa-modal { display: none !important; }
             body { background: #ffffff !important; }
         }
     </style>
@@ -37,17 +37,23 @@
                             </div>
                             <div class="min-w-0">
                                 <span class="text-sm font-bold text-[#17242C] group-hover:text-[#9C3022] transition block leading-snug truncate">
-                                    {{ $activeSiswa ? $activeSiswa->nama : 'Pilih Siswa' }}
+                                    {{ $activeSiswa ? $activeSiswa->nama : 'Belum masuk' }}
                                 </span>
                                 <span class="text-xs text-[#374B58] font-medium block mt-0.5 truncate">
-                                    {{ $activeSiswa ? ($activeSiswa->rombel ?? 'Kelas X') . ' • NIS ' . ($activeSiswa->nis ?? '-') : 'Belum dipilih' }}
+                                    {{ $activeSiswa ? ($activeSiswa->rombel ?? 'Kelas X') . ' • NIS ' . ($activeSiswa->nis ?? '-') : 'Masuk dengan nama & kode akses' }}
                                 </span>
                             </div>
                         </div>
                         <span class="text-xs font-bold text-[#9C3022] bg-[#EFE1C9] border border-[#DFCEB2] px-2.5 py-1 rounded-lg shrink-0">
-                            Ganti Siswa
+                            {{ $activeSiswa ? 'Ganti Siswa' : 'Masuk' }}
                         </span>
                     </button>
+                    @if ($activeSiswa)
+                        <a href="{{ route('siswa.kode-akses') }}" class="no-print mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#F5E7CC] hover:text-white">
+                            <i class="ri-key-2-line" aria-hidden="true"></i>
+                            <span>Ganti kode akses{{ $activeSiswa->kodeAksesMasihNis() ? ' (masih NIS)' : '' }}</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -582,95 +588,10 @@
         </div>
     </div>
 
-    <div id="pilih-nama-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17242C]/65 backdrop-blur-xs hidden transition-opacity">
-        <div class="relative w-full max-w-lg bg-[#F7EEDB] border border-[#DFCEB2] rounded-2xl shadow-2xl p-6 sm:p-8 animate-modal-pop max-h-[92vh] overflow-y-auto">
-            <button type="button" onclick="closeStudentModal()" aria-label="Tutup dialog" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#EFE1C9] hover:bg-[#DFCEB2] text-[#17242C] flex items-center justify-center transition cursor-pointer">
-                <i class="ri-close-line text-lg" aria-hidden="true"></i>
-            </button>
-
-            <div class="text-center mb-5">
-                <div class="w-12 h-12 rounded-2xl bg-[#243642] text-[#F5E7CC] flex items-center justify-center mx-auto mb-3 text-xl">
-                    <i class="ri-user-search-line" aria-hidden="true"></i>
-                </div>
-                <span class="inline-block px-3 py-1 rounded-full bg-[#EFE1C9] border border-[#DFCEB2] text-[#9C3022] text-[11px] font-bold tracking-wide uppercase">
-                    Masuk Sebagai Siapa?
-                </span>
-                <h2 class="mt-2 font-display text-xl sm:text-2xl font-bold text-[#17242C]">
-                    Pilih Nama Siswa
-                </h2>
-                <p class="mt-1 text-xs sm:text-sm text-[#374B58]">
-                    Saring berdasar rombel atau ketik namamu untuk membuka buku nilai pribadi.
-                </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-1.5 mb-3">
-                <button type="button" onclick="setModalRombelFilter('')" data-modal-rombel="" class="modal-rombel-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#243642] text-[#F5E7CC] cursor-pointer">
-                    Semua Rombel
-                </button>
-                @foreach(($daftarRombel ?? []) as $rmb)
-                    <button type="button" onclick="setModalRombelFilter('{{ $rmb }}')" data-modal-rombel="{{ $rmb }}" class="modal-rombel-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#EFE1C9] text-[#17242C] border border-[#DFCEB2] hover:bg-[#DFCEB2] cursor-pointer">
-                        {{ $rmb }}
-                    </button>
-                @endforeach
-            </div>
-
-            <div class="flex items-center px-3.5 py-2.5 bg-white/80 border border-[#DFCEB2] rounded-xl focus-within:ring-2 focus-within:ring-[#B83B2A]/25 focus-within:border-[#B83B2A] mb-4">
-                <i class="ri-search-line text-[#9C3022] mr-2.5 shrink-0" aria-hidden="true"></i>
-                <input type="text" id="nama-search-input" placeholder="Ketik nama siswa..." oninput="debouncedFilterChoices()" onkeydown="handleSearchKeydown(event)" class="w-full text-sm font-medium text-[#17242C] placeholder-[#7A6D5B] bg-transparent focus:outline-none" />
-            </div>
-
-            <div id="student-choices-container" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                @foreach ($allStudents as $s)
-                    @php
-                        $isSelected = $activeSiswa && $activeSiswa->id === $s->id;
-                    @endphp
-                    <div
-                        onclick="selectChoice({{ $s->id }})"
-                        ondblclick="submitChosenStudent({{ $s->id }})"
-                        id="choice-row-{{ $s->id }}"
-                        data-id="{{ $s->id }}"
-                        data-rombel="{{ $s->rombel ?? '' }}"
-                        data-name="{{ strtolower($s->nama) }}"
-                        data-display-name="{{ $s->nama }}"
-                        title="Klik untuk memilih {{ $s->nama }}, atau klik 2x untuk langsung melihat rapor"
-                        class="choice-item p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between {{ $isSelected ? 'border-2 border-[#B83B2A] bg-[#EFE1C9] font-bold text-[#9C3022]' : 'border-[#DFCEB2] hover:border-[#3F6769] bg-white/75 font-medium text-[#17242C]' }}"
-                    >
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="avatar-badge w-9 h-9 rounded-full {{ $isSelected ? 'bg-[#B83B2A] text-white' : 'bg-[#243642] text-[#F5E7CC]' }} flex items-center justify-center font-bold text-xs shrink-0 transition-colors">
-                                {{ strtoupper(substr($s->nama, 0, 2)) }}
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-sm leading-tight truncate">{{ $s->nama }}</span>
-                                <span class="text-[11px] text-[#374B58] font-normal truncate">{{ $s->rombel ?? 'Kelas X' }} &bull; NIS {{ $s->nis ?? '-' }}</span>
-                            </div>
-                        </div>
-                        <div class="check-circle w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all shrink-0 {{ $isSelected ? 'border-[#B83B2A] bg-[#B83B2A] text-white' : 'border-[#C9B38F]' }}">
-                            @if ($isSelected)
-                                <i class="ri-check-line text-xs font-bold" aria-hidden="true"></i>
-                            @endif
-                        </div>
-                    </div>
-                @endforeach
-                <div id="no-students-found" class="hidden py-6 text-center text-xs text-[#374B58]">
-                    Nama siswa tidak ditemukan.
-                </div>
-            </div>
-
-            <div class="mt-6 pt-5 border-t border-[#DFCEB2]">
-                <button type="button" id="lanjutkan-nilai-btn" onclick="submitChosenStudent()" class="w-full py-3.5 px-6 bg-[#B83B2A] hover:bg-[#9C3022] active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition cursor-pointer min-h-[46px] flex items-center justify-center gap-2">
-                    <span>{{ $activeSiswa ? 'Lanjutkan sebagai ' . explode(' ', $activeSiswa->nama)[0] : 'Lanjutkan ke Nilai Saya' }}</span>
-                    <i class="ri-arrow-right-line" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-    </div>
 @endsection
 
 @push('scripts')
     <script>
-        let chosenStudentId = {{ $activeSiswa ? $activeSiswa->id : 'null' }};
-        let searchDebounceTimer = null;
-        let modalRombelFilter = '';
 
         function getActiveTab() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -794,187 +715,24 @@
             if (window.showPortalToast) window.showPortalToast('Rekap nilai berhasil diunduh (CSV)');
         }
 
-        function setModalRombelFilter(rmb) {
-            modalRombelFilter = rmb;
-            document.querySelectorAll('.modal-rombel-pill').forEach(btn => {
-                const active = (btn.getAttribute('data-modal-rombel') || '') === rmb;
-                btn.className = active
-                    ? 'modal-rombel-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#243642] text-[#F5E7CC] cursor-pointer'
-                    : 'modal-rombel-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#EFE1C9] text-[#17242C] border border-[#DFCEB2] hover:bg-[#DFCEB2] cursor-pointer';
-            });
-            filterStudentChoices();
-        }
-
+        // pilih / ganti siswa = masuk dengan nama dan kode akses
         function openStudentModal() {
-            const modal = document.getElementById('pilih-nama-modal');
-            if (modal) {
-                modal.classList.remove('hidden');
-                const input = document.getElementById('nama-search-input');
-                if (input) {
-                    input.value = '';
-                    filterStudentChoices();
-                    setTimeout(() => input.focus(), 120);
-                }
-            }
-        }
-
-        function closeStudentModal() {
-            const modal = document.getElementById('pilih-nama-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-            }
-        }
-
-        function selectChoice(id) {
-            chosenStudentId = id;
-
-            document.querySelectorAll('.choice-item').forEach(el => {
-                const isTarget = el.getAttribute('data-id') == id;
-
-                if (isTarget) {
-                    el.classList.remove('border-[#DFCEB2]', 'hover:border-[#3F6769]', 'bg-white/75', 'font-medium', 'text-[#17242C]');
-                    el.classList.add('border-2', 'border-[#B83B2A]', 'bg-[#EFE1C9]', 'text-[#9C3022]', 'font-bold');
-
-                    const btnLanjut = document.getElementById('lanjutkan-nilai-btn');
-                    const studentName = el.getAttribute('data-display-name');
-                    if (btnLanjut && studentName) {
-                        btnLanjut.innerHTML = `<span>Lanjutkan sebagai ${studentName.split(' ')[0]}</span><i class="ri-arrow-right-line"></i>`;
-                    }
-                } else {
-                    el.classList.remove('border-2', 'border-[#B83B2A]', 'bg-[#EFE1C9]', 'text-[#9C3022]', 'font-bold');
-                    el.classList.add('border-[#DFCEB2]', 'hover:border-[#3F6769]', 'bg-white/75', 'font-medium', 'text-[#17242C]');
-                }
-
-                const avatar = el.querySelector('.avatar-badge');
-                if (avatar) {
-                    avatar.className = `avatar-badge w-9 h-9 rounded-full ${isTarget ? 'bg-[#B83B2A] text-white' : 'bg-[#243642] text-[#F5E7CC]'} flex items-center justify-center font-bold text-xs shrink-0 transition-colors`;
-                }
-
-                const circle = el.querySelector('.check-circle');
-                if (circle) {
-                    circle.className = `check-circle w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all shrink-0 ${isTarget ? 'border-[#B83B2A] bg-[#B83B2A] text-white' : 'border-[#C9B38F]'}`;
-                    circle.innerHTML = isTarget ? '<i class="ri-check-line text-xs font-bold"></i>' : '';
-                }
-            });
-        }
-
-        function debouncedFilterChoices() {
-            clearTimeout(searchDebounceTimer);
-            searchDebounceTimer = setTimeout(() => {
-                filterStudentChoices();
-            }, 250);
-        }
-
-        function handleSearchKeydown(event) {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                const visibleRow = document.querySelector('.choice-item:not(.hidden)');
-                if (visibleRow) {
-                    const id = parseInt(visibleRow.getAttribute('data-id'));
-                    pickStudentImmediately(id);
-                } else if (chosenStudentId) {
-                    submitChosenStudent(chosenStudentId);
-                }
-            }
-        }
-
-        function filterStudentChoices() {
-            const query = document.getElementById('nama-search-input').value.toLowerCase().trim();
-            let visibleCount = 0;
-
-            document.querySelectorAll('.choice-item').forEach(el => {
-                const name = el.getAttribute('data-name') || '';
-                const rombel = el.getAttribute('data-rombel') || '';
-                const matchesName = !query || name.includes(query);
-                const matchesRombel = !modalRombelFilter || rombel === modalRombelFilter;
-                const matches = matchesName && matchesRombel;
-                el.classList.toggle('hidden', !matches);
-                if (matches) visibleCount++;
-            });
-
-            const noResultEl = document.getElementById('no-students-found');
-            if (noResultEl) {
-                noResultEl.classList.toggle('hidden', visibleCount > 0);
-            }
-        }
-
-        function pickStudentImmediately(id) {
-            selectChoice(id);
-            const btn = document.getElementById('lanjutkan-nilai-btn');
-            if (btn) {
-                btn.innerHTML = '<i class="ri-loader-4-line animate-spin text-base"></i><span>Memuat...</span>';
-            }
-            submitChosenStudent(id);
-        }
-
-        function submitChosenStudent(specificId = null) {
-            let targetId = specificId || chosenStudentId;
-
-            if (!targetId) {
-                const visibleRow = document.querySelector('.choice-item:not(.hidden)');
-                if (visibleRow) {
-                    targetId = parseInt(visibleRow.getAttribute('data-id'));
-                }
-            }
-
-            if (!targetId) {
-                @if($activeSiswa)
-                    targetId = {{ $activeSiswa->id }};
-                @endif
-            }
-
-            if (targetId) {
-                const btn = document.getElementById('lanjutkan-nilai-btn');
-                if (btn) {
-                    btn.disabled = true;
-                    btn.innerHTML = '<i class="ri-loader-4-line animate-spin text-base"></i><span>Memuat Rapor...</span>';
-                }
-                localStorage.setItem('cbt_student_id', targetId);
-                const currentTab = getActiveTab();
-                window.location.href = `/nilai?siswa_id=${targetId}&tab=${currentTab}`;
-            }
+            bukaMasukSiswa(window.location.pathname + window.location.search);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
-            const hasSiswaId = urlParams.has('siswa_id');
             const tabParam = urlParams.get('tab');
 
             if (tabParam && ['excel', 'tugas', 'kuis'].includes(tabParam)) {
                 switchTab(tabParam);
             }
 
-            @if(isset($activeSiswa) && $activeSiswa)
-                localStorage.setItem('cbt_student_id', '{{ $activeSiswa->id }}');
-                localStorage.setItem('cbt_student_name', '{{ addslashes($activeSiswa->nama) }}');
-                localStorage.setItem('cbt_student_rombel', '{{ addslashes($activeSiswa->rombel ?? '') }}');
-            @endif
-
-            const savedId = localStorage.getItem('cbt_student_id');
-            if (savedId) {
-                const targetRow = document.getElementById(`choice-row-${savedId}`);
-                if (targetRow) {
-                    selectChoice(parseInt(savedId));
-                }
-            }
-
+            // belum masuk: langsung tampilkan jendela masuk siswa
             @if($showPilihModal ?? false)
-                if (savedId && !hasSiswaId) {
-                    const currentTab = getActiveTab();
-                    window.location.replace(`/nilai?siswa_id=${savedId}&tab=${currentTab}`);
-                    return;
-                }
                 openStudentModal();
             @endif
         });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeStudentModal();
-        });
-        document.getElementById('pilih-nama-modal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeStudentModal();
-            }
-        });
     </script>
 @endpush

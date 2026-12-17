@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Siswa;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,6 +32,19 @@ class AppServiceProvider extends ServiceProvider
                 ->implode('');
 
             $view->with('guruNama', $nama)->with('guruInisial', $inisial ?: 'G');
+        });
+
+        // siswa yang sedang masuk ditampilkan di navbar portal siswa
+        View::composer('components.navbar', function ($view) {
+            $view->with('siswaMasuk', Siswa::yangMasuk());
+        });
+
+        // daftar nama untuk jendela masuk siswa (tanpa NIS, karena NIS adalah kode akses awal)
+        View::composer('siswa._masuk-modal', function ($view) {
+            $daftarSiswa = Siswa::select('id', 'nama', 'rombel')->orderBy('rombel')->orderBy('nama')->get();
+
+            $view->with('daftarSiswaMasuk', $daftarSiswa)
+                ->with('daftarRombelMasuk', $daftarSiswa->pluck('rombel')->filter()->unique()->values());
         });
     }
 }

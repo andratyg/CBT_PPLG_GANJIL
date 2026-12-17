@@ -298,6 +298,7 @@
                                     <th>Nama Siswa</th>
                                     <th>Rombel</th>
                                     <th>Rayon</th>
+                                    <th title="Kode akses awal siswa adalah NIS">Kode Akses</th>
                                     <th class="text-right w-36">Aksi</th>
                                 </tr>
                             </thead>
@@ -1961,6 +1962,7 @@
                         { data: 'nama', name: 'nama' },
                         { data: 'rombel', name: 'rombel' },
                         { data: 'rayon', name: 'rayon' },
+                        { data: 'status_kode', name: 'status_kode', orderable: false, searchable: false },
                         { data: 'aksi', name: 'aksi', orderable: false, searchable: false, className: 'text-right' }
                     ],
                     language: {

@@ -53,7 +53,7 @@
         @if (!$activeSiswa)
             <div class="mb-6 px-4 py-3 rounded-2xl bg-[#F7EEDB] border border-[#DFCEB2] text-[#17242C] text-sm font-semibold flex items-center gap-2">
                 <i class="ri-information-line text-lg text-[#B83B2A] shrink-0" aria-hidden="true"></i>
-                <span>Pilih namamu di atas dulu supaya progres dan XP-mu tersimpan.</span>
+                <span>Masuk dengan nama dan kode aksesmu di atas supaya progres dan XP-mu tersimpan.</span>
             </div>
         @endif
 
@@ -161,16 +161,3 @@
         </div>
     </div>
 @endsection
-
-@push('scripts')
-    @if ($activeSiswa)
-        <script>
-            // samakan nama siswa aktif dengan halaman lain yang membaca localStorage (navbar, tugas, nilai)
-            try {
-                localStorage.setItem('cbt_student_id', @json($activeSiswa->id));
-                localStorage.setItem('cbt_student_name', @json($activeSiswa->nama));
-                localStorage.setItem('cbt_student_rombel', @json($activeSiswa->rombel ?? ''));
-            } catch (e) {}
-        </script>
-    @endif
-@endpush

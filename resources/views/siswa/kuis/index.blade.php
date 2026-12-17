@@ -69,9 +69,11 @@
                                 <label for="token-input" class="block text-xs font-bold uppercase tracking-wider text-[#374B58]">
                                     Token Akses Kuis
                                 </label>
-                                <span id="last-student-chip" class="hidden text-[11px] font-bold text-[#3F6769]">
-                                    Siswa aktif: <span id="last-student-name">-</span>
-                                </span>
+                                @if ($siswaMasuk)
+                                    <span class="text-[11px] font-bold text-[#3F6769]">
+                                        Masuk sebagai: {{ \Illuminate\Support\Str::words($siswaMasuk->nama, 2, '') }}
+                                    </span>
+                                @endif
                             </div>
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1">
@@ -250,7 +252,7 @@
                     Konfirmasi Identitas Peserta
                 </h2>
                 <p class="text-xs sm:text-sm text-[#374B58] mt-1 leading-relaxed">
-                    Cari dan pilih namamu dari daftar di bawah sebelum ujian dimulai.
+                    Pastikan nama peserta sudah benar sebelum ujian dimulai.
                 </p>
             </div>
 
@@ -262,17 +264,19 @@
                 <span id="modal-kuis-durasi" class="px-3 py-1 bg-[#F7EEDB] text-[#243642] text-xs font-bold rounded-lg border border-[#DFCEB2] shrink-0">30 Menit</span>
             </div>
 
-            <div class="mt-4 flex items-center px-3.5 py-2.5 bg-white/80 border border-[#DFCEB2] rounded-xl focus-within:ring-2 focus-within:ring-[#B83B2A]/25 focus-within:border-[#B83B2A]">
-                <i class="ri-search-line text-[#9C3022] mr-2.5 shrink-0" aria-hidden="true"></i>
-                <label for="modal-student-search" class="sr-only">Cari nama siswa peserta kuis</label>
-                <input type="text" id="modal-student-search" placeholder="Ketik nama untuk menyaring daftar..." oninput="filterQuizCandidates()" class="w-full bg-transparent text-xs sm:text-sm text-[#17242C] placeholder-[#7A6D5B] focus:outline-none" />
+            {{-- sudah masuk: konfirmasi nama sebelum ujian dimulai --}}
+            <div id="identitas-sudah-masuk" class="hidden mt-4 p-4 bg-white/75 border border-[#DFCEB2] rounded-xl">
+                <p class="text-sm text-[#17242C]">Kamu akan mengerjakan sebagai <strong id="identitas-nama" class="text-[#9C3022]">-</strong>.</p>
+                <button type="button" onclick="masukDenganNamaLain()" class="mt-2 text-xs font-bold text-[#3F6769] hover:underline cursor-pointer">
+                    Bukan kamu? Masuk dengan namamu sendiri
+                </button>
             </div>
 
-            <div id="modal-student-list" class="mt-3 space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
+            {{-- belum masuk: siswa diminta masuk dengan nama dan kode akses --}}
+            <div id="identitas-belum-masuk" class="hidden mt-4 p-4 bg-white/75 border border-[#DFCEB2] rounded-xl flex items-start gap-2.5">
+                <i class="ri-key-2-line text-lg text-[#9C3022] shrink-0" aria-hidden="true"></i>
+                <p class="text-sm text-[#17242C]">Masuk dulu dengan nama dan kode aksesmu (awalnya NIS). Setelah masuk, ujian langsung dimulai.</p>
             </div>
-            <p id="modal-student-empty" class="hidden mt-3 py-6 text-center text-xs font-semibold text-[#374B58] bg-[#EFE1C9]/60 rounded-xl border border-[#DFCEB2]">
-                Tidak ada nama siswa yang cocok dengan pencarianmu.
-            </p>
 
             <div class="mt-6 pt-5 border-t border-[#DFCEB2] flex items-center gap-3">
                 <button
@@ -286,10 +290,9 @@
                     type="button"
                     id="modal-lanjutkan-btn"
                     onclick="proceedToExam()"
-                    disabled
                     class="w-1/2 py-3 px-4 rounded-xl bg-[#B83B2A] disabled:bg-[#DFCEB2] disabled:text-[#6B5D47] disabled:cursor-not-allowed hover:bg-[#9C3022] text-white font-semibold text-sm transition shadow-sm cursor-pointer flex items-center justify-center gap-1.5 min-h-[46px]"
                 >
-                    <span>Mulai Kerjakan</span>
+                    <span id="modal-lanjutkan-teks">Mulai Kerjakan</span>
                     <i class="ri-arrow-right-line" aria-hidden="true"></i>
                 </button>
             </div>
@@ -300,7 +303,7 @@
 @push('scripts')
     <script>
         let currentKuisData = null;
-        let selectedCandidateId = null;
+        let siswaAktifKuis = null;
 
         @if (session('error'))
             // Pesan dari server saat siswa dikembalikan ke halaman token (token belum dimasukkan, sesi aktif di perangkat lain, dll.)
@@ -475,7 +478,7 @@
 
                 if (data.success) {
                     currentKuisData = data.kuis;
-                    openIdentitasModal(data.kuis, data.siswa);
+                    openIdentitasModal(data.kuis, data.siswa_aktif);
                 } else {
                     showErrorState(data.message || 'Token tidak valid atau kuis sudah berakhir');
                 }
@@ -488,124 +491,49 @@
             });
         }
 
-        function openIdentitasModal(kuis, siswaList) {
+        function openIdentitasModal(kuis, siswaAktif) {
             document.getElementById('modal-kuis-judul').textContent = kuis.judul;
             const kkmVal = kuis.kkm ?? 75;
             const shieldText = kuis.wajib_fullscreen ? ' \u2022 Wajib Layar Penuh' : '';
             document.getElementById('modal-kuis-durasi').textContent = kuis.durasi_menit + ' Menit \u2022 KKM ' + kkmVal + shieldText;
 
-            const searchEl = document.getElementById('modal-student-search');
-            if (searchEl) searchEl.value = '';
-            document.getElementById('modal-student-empty')?.classList.add('hidden');
-
-            const container = document.getElementById('modal-student-list');
-            selectedCandidateId = null;
-            document.getElementById('modal-lanjutkan-btn').disabled = true;
-
-            const savedStudentId = localStorage.getItem('cbt_student_id');
-
-            container.innerHTML = siswaList.map(s => {
-                const initials = s.nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-                const isPreselect = savedStudentId && savedStudentId == s.id;
-                if (isPreselect) {
-                    selectedCandidateId = s.id;
-                }
-
-                return `
-                    <div
-                        onclick="pickCandidate(${s.id})"
-                        id="candidate-row-${s.id}"
-                        data-candidate-name="${s.nama.toLowerCase()}"
-                        class="candidate-row p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${isPreselect ? 'border-2 border-[#B83B2A] bg-[#F5E7CC]' : 'border-[#DFCEB2] hover:border-[#3F6769] bg-white/75'}"
-                    >
-                        <div class="flex items-center gap-3">
-                            <div id="candidate-avatar-${s.id}" class="w-9 h-9 rounded-full ${isPreselect ? 'bg-[#B83B2A] text-white' : 'bg-[#243642] text-[#F5E7CC]'} flex items-center justify-center font-bold text-xs shrink-0 tracking-wider">
-                                ${initials}
-                            </div>
-                            <span id="candidate-name-${s.id}" class="text-sm ${isPreselect ? 'font-bold text-[#9C3022]' : 'font-medium text-[#17242C]'}">
-                                ${s.nama}
-                            </span>
-                        </div>
-                        <div id="candidate-check-${s.id}" class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${isPreselect ? 'border-[#B83B2A] bg-[#B83B2A] text-white' : 'border-[#C9B38F] text-transparent'}">
-                            <i class="ri-check-line text-xs font-bold"></i>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            if (selectedCandidateId) {
-                document.getElementById('modal-lanjutkan-btn').disabled = false;
+            // siswa yang sudah masuk cukup konfirmasi nama; yang belum masuk diminta masuk dulu
+            siswaAktifKuis = siswaAktif;
+            document.getElementById('identitas-sudah-masuk').classList.toggle('hidden', !siswaAktif);
+            document.getElementById('identitas-belum-masuk').classList.toggle('hidden', !!siswaAktif);
+            document.getElementById('modal-lanjutkan-teks').textContent = siswaAktif ? 'Mulai Kerjakan' : 'Masuk & Mulai';
+            if (siswaAktif) {
+                document.getElementById('identitas-nama').textContent = siswaAktif.nama + ' (' + (siswaAktif.rombel || '-') + ')';
             }
 
             document.getElementById('identitas-kuis-modal').classList.remove('hidden');
-        }
-
-        function filterQuizCandidates() {
-            const q = (document.getElementById('modal-student-search')?.value || '').trim().toLowerCase();
-            let count = 0;
-            document.querySelectorAll('#modal-student-list .candidate-row').forEach(row => {
-                const name = row.getAttribute('data-candidate-name') || '';
-                const show = !q || name.includes(q);
-                row.classList.toggle('hidden', !show);
-                if (show) count++;
-            });
-            document.getElementById('modal-student-empty')?.classList.toggle('hidden', count > 0);
-        }
-
-        function pickCandidate(id) {
-            selectedCandidateId = id;
-            document.querySelectorAll('.candidate-row').forEach(row => {
-                row.classList.remove('border-2', 'border-[#B83B2A]', 'bg-[#F5E7CC]');
-                row.classList.add('border-[#DFCEB2]', 'hover:border-[#3F6769]', 'bg-white/75');
-            });
-            document.querySelectorAll('[id^="candidate-avatar-"]').forEach(el => {
-                el.className = 'w-9 h-9 rounded-full bg-[#243642] text-[#F5E7CC] flex items-center justify-center font-bold text-xs shrink-0 tracking-wider';
-            });
-            document.querySelectorAll('[id^="candidate-name-"]').forEach(el => {
-                el.className = 'text-sm font-medium text-[#17242C]';
-            });
-            document.querySelectorAll('[id^="candidate-check-"]').forEach(el => {
-                el.className = 'w-5 h-5 rounded-full border-2 border-[#C9B38F] text-transparent flex items-center justify-center';
-            });
-
-            const chosenRow = document.getElementById(`candidate-row-${id}`);
-            const chosenAvatar = document.getElementById(`candidate-avatar-${id}`);
-            const chosenName = document.getElementById(`candidate-name-${id}`);
-            const chosenCheck = document.getElementById(`candidate-check-${id}`);
-
-            if (chosenRow) {
-                chosenRow.classList.remove('border-[#DFCEB2]', 'hover:border-[#3F6769]', 'bg-white/75');
-                chosenRow.classList.add('border-2', 'border-[#B83B2A]', 'bg-[#F5E7CC]');
-            }
-            if (chosenAvatar) chosenAvatar.className = 'w-9 h-9 rounded-full bg-[#B83B2A] text-white flex items-center justify-center font-bold text-xs shrink-0 tracking-wider';
-            if (chosenName) chosenName.className = 'text-sm font-bold text-[#9C3022]';
-            if (chosenCheck) chosenCheck.className = 'w-5 h-5 rounded-full border-2 border-[#B83B2A] bg-[#B83B2A] text-white flex items-center justify-center';
-
-            document.getElementById('modal-lanjutkan-btn').disabled = false;
         }
 
         function closeIdentitasModal() {
             document.getElementById('identitas-kuis-modal').classList.add('hidden');
         }
 
+        function alamatUjian() {
+            return `/kuis/${currentKuisData.id}/kerjakan`;
+        }
+
+        // buka jendela masuk siswa; setelah berhasil masuk langsung menuju halaman ujian
+        function masukDenganNamaLain() {
+            closeIdentitasModal();
+            bukaMasukSiswa(alamatUjian());
+        }
+
         function proceedToExam() {
-            if (!currentKuisData || !selectedCandidateId) return;
+            if (!currentKuisData) return;
 
-            localStorage.setItem('cbt_student_id', selectedCandidateId);
-
-            const token = document.getElementById('token-input').value.trim();
-            window.location.href = `/kuis/${currentKuisData.id}/kerjakan?siswa_id=${selectedCandidateId}&token=${encodeURIComponent(token)}`;
+            if (!siswaAktifKuis) {
+                masukDenganNamaLain();
+                return;
+            }
+            window.location.href = alamatUjian();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            const savedName = localStorage.getItem('cbt_student_name');
-            const chip = document.getElementById('last-student-chip');
-            const nameEl = document.getElementById('last-student-name');
-            if (savedName && chip && nameEl) {
-                nameEl.textContent = savedName.trim().split(/\s+/).slice(0, 2).join(' ');
-                chip.classList.remove('hidden');
-            }
-
             const urlToken = new URLSearchParams(window.location.search).get('token');
             if (urlToken) {
                 const input = document.getElementById('token-input');

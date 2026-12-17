@@ -19,10 +19,11 @@ class KuisControllerTest extends TestCase
     {
         $soal = SoalKuis::factory()->create();
         $siswa = Siswa::factory()->create();
+        $this->masukSebagai($siswa);
 
-        $this->get(route('siswa.kuis.kerjakan', ['id' => $soal->kuis_id, 'siswa_id' => $siswa->id]))
+        $this->get(route('siswa.kuis.kerjakan', $soal->kuis_id))
             ->assertRedirect(route('siswa.kuis.index'))
-            ->assertSessionHas('error');
+            ->assertSessionHas('error', 'Masukkan token ujian terlebih dahulu sebelum memilih identitas.');
 
         $this->assertDatabaseCount('sesi_ujian', 0);
     }
@@ -266,10 +267,16 @@ class KuisControllerTest extends TestCase
      */
     private function bukaUjian(Kuis $kuis, Siswa $siswa): TestResponse
     {
+        $this->masukSebagai($siswa);
         $this->postJson(route('siswa.kuis.cekToken'), ['token' => $kuis->token])
             ->assertJson(['success' => true]);
 
-        return $this->get(route('siswa.kuis.kerjakan', ['id' => $kuis->id, 'siswa_id' => $siswa->id]));
+        return $this->get(route('siswa.kuis.kerjakan', $kuis->id));
+    }
+
+    private function masukSebagai(Siswa $siswa): void
+    {
+        $this->post(route('siswa.masuk'), ['siswa_id' => $siswa->id, 'kode_akses' => $siswa->nis]);
     }
 
     private function kirimDraf(SoalKuis $soal, string $jawaban): void

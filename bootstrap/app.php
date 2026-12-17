@@ -24,10 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'kuis/cek-token',
             'kuis/*/submit',
             'tugas/kumpulkan',
-            'session/set-active-siswa',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // kode akses siswa tidak ikut disimpan sebagai "old input" saat validasi gagal
+        $exceptions->dontFlash(['kode_akses', 'kode_lama', 'kode_baru', 'kode_baru_confirmation']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
