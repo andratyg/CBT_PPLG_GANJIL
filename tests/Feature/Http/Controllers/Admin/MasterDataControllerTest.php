@@ -18,7 +18,7 @@ class MasterDataControllerTest extends TestCase
 
         $this->withSession(['guru_id' => 1])
             ->post(route('admin.master.siswa.reset-kode-akses', $siswa->id))
-            ->assertRedirect(route('admin.administrasi', ['tab' => 'siswa']))
+            ->assertRedirect(route('admin.administrasi', ['tab' => 'siswa', 'rombel' => $siswa->rombel]))
             ->assertSessionHas('success');
 
         $siswa->refresh();

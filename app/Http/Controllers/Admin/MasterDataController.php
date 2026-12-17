@@ -217,7 +217,8 @@ class MasterDataController extends Controller
         $siswa->kode_akses = null;
         $siswa->save();
 
-        return redirect()->route('admin.administrasi', ['tab' => 'siswa'])
+        // tetap di rombel siswa itu supaya guru bisa langsung melihat statusnya
+        return redirect()->route('admin.administrasi', ['tab' => 'siswa', 'rombel' => $siswa->rombel])
             ->with('success', "Kode akses {$siswa->nama} sudah dikembalikan menjadi NIS.");
     }
 
