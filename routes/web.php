@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\MateriAdminController;
 use App\Http\Controllers\Admin\PresensiController;
 use App\Http\Controllers\Admin\TugasAdminController;
+use App\Http\Controllers\Siswa\AksesController;
 use App\Http\Controllers\Siswa\KuisController;
 use App\Http\Controllers\Siswa\LatihanController;
 use App\Http\Controllers\Siswa\MateriController;
@@ -48,20 +49,11 @@ Route::name('siswa.')->group(function () {
     // Nilai Saya
     Route::get('/nilai', [NilaiController::class, 'index'])->name('nilai.index');
 
-    // Sinkronisasi Identitas Siswa Aktif Antar-Halaman via Session
-    Route::post('/session/set-active-siswa', function (\Illuminate\Http\Request $request) {
-        $siswaId = $request->input('siswa_id') ?? $request->json('siswa_id');
-        if (!$siswaId) {
-            $data = json_decode($request->getContent(), true);
-            $siswaId = $data['siswa_id'] ?? null;
-        }
-
-        if ($siswaId && \App\Models\Siswa::where('id', $siswaId)->exists()) {
-            session(['active_siswa_id' => (int) $siswaId]);
-            return response()->json(['success' => true, 'siswa_id' => (int) $siswaId]);
-        }
-        return response()->json(['success' => false, 'received' => $siswaId], 400);
-    })->name('session.setActiveSiswa');
+    // Masuk / keluar siswa dengan kode akses (kode awal = NIS) dan ganti kode akses
+    Route::post('/masuk-siswa', [AksesController::class, 'masuk'])->name('masuk');
+    Route::post('/keluar-siswa', [AksesController::class, 'keluar'])->name('keluar');
+    Route::get('/kode-akses', [AksesController::class, 'formGantiKode'])->name('kode-akses');
+    Route::put('/kode-akses', [AksesController::class, 'gantiKode'])->name('kode-akses.update');
 });
 
 // =========================================================================
