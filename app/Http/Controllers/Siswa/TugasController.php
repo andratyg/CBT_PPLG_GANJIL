@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\PengumpulanTugas;
-use App\Models\Rombel;
 use App\Models\Siswa;
 use App\Models\Tugas;
 use Illuminate\Http\Request;
@@ -16,33 +15,12 @@ class TugasController extends Controller
      */
     public function index(Request $request)
     {
-        $rombelList = collect();
-        $siswaList = collect();
         $daftarTugas = collect();
+        $activeSiswa = null;
 
         try {
-            // Ambil daftar rombel dari tabel rombel atau siswa
-            if (class_exists(Rombel::class)) {
-                $rombelList = Rombel::orderBy('nama')->pluck('nama');
-            }
-            if ($rombelList->isEmpty() && class_exists(Siswa::class)) {
-                $rombelList = Siswa::whereNotNull('rombel')->distinct()->orderBy('rombel')->pluck('rombel');
-            }
-
-            // Ambil daftar siswa
-            if (class_exists(Siswa::class)) {
-                $siswaList = Siswa::select('id', 'nama', 'nis', 'rombel', 'rayon')->orderBy('nama')->get();
-            }
-
-            // Ambil siswa aktif dari query param atau session (agar tersinkronisasi dengan Nilai Saya)
-            $activeSiswa = null;
-            $siswaId = $request->query('siswa_id') ?: session('active_siswa_id');
-            if ($siswaId && $siswaList->isNotEmpty()) {
-                $activeSiswa = $siswaList->firstWhere('id', (int) $siswaId);
-                if ($activeSiswa) {
-                    session(['active_siswa_id' => $activeSiswa->id]);
-                }
-            }
+            // Siswa aktif hanya dari siswa yang sudah masuk dengan kode akses
+            $activeSiswa = Siswa::yangMasuk();
 
             // Ambil tugas dari database
             if (class_exists(Tugas::class)) {
@@ -53,8 +31,6 @@ class TugasController extends Controller
         }
 
         return view('siswa.tugas.index', [
-            'daftarRombel' => $rombelList,
-            'daftarSiswa'  => $siswaList,
             'daftarTugas'  => $daftarTugas,
             'activeSiswa'  => $activeSiswa,
         ]);
@@ -63,14 +39,15 @@ class TugasController extends Controller
     /**
      * Mengambil status pengumpulan tugas untuk siswa tertentu via AJAX
      */
-    public function status(Request $request)
+    public function status()
     {
-        $siswaId = $request->query('siswa_id');
-        if (!$siswaId) {
+        // status pengumpulan hanya milik siswa yang sudah masuk
+        $siswa = Siswa::yangMasuk();
+        if (!$siswa) {
             return response()->json(['submissions' => []]);
         }
 
-        $submissions = PengumpulanTugas::where('siswa_id', $siswaId)
+        $submissions = PengumpulanTugas::where('siswa_id', $siswa->id)
             ->get(['tugas_id', 'status', 'path_file', 'skor', 'catatan', 'waktu_kumpul'])
             ->keyBy('tugas_id');
 
@@ -84,15 +61,24 @@ class TugasController extends Controller
      */
     public function kumpulkan(Request $request)
     {
+        // 1. tugas hanya bisa dikumpulkan oleh siswa yang sudah masuk dengan kode akses
+        $siswa = Siswa::yangMasuk();
+        if (!$siswa) {
+            $pesan = 'Masuk dulu dengan nama dan kode aksesmu sebelum mengumpulkan tugas.';
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $pesan], 401);
+            }
+
+            return back()->with('error', $pesan);
+        }
+
         $request->validate([
             'tugas_id' => 'required|exists:tugas,id',
-            'siswa_id' => 'required|exists:siswa,id',
             'berkas' => 'required|file|max:10240',
         ], [
             'berkas.required' => 'Berkas wajib diunggah sebelum mengumpulkan.',
             'berkas.max' => 'Ukuran berkas maksimal adalah 10MB.',
             'tugas_id.required' => 'Tugas tidak valid.',
-            'siswa_id.required' => 'Identitas siswa belum dipilih.',
         ]);
 
         $tugas = Tugas::findOrFail($request->input('tugas_id'));
@@ -107,7 +93,7 @@ class TugasController extends Controller
         $pengumpulan = PengumpulanTugas::updateOrCreate(
             [
                 'tugas_id' => $request->input('tugas_id'),
-                'siswa_id' => $request->input('siswa_id'),
+                'siswa_id' => $siswa->id,
             ],
             [
                 'path_file' => $path,
@@ -115,9 +101,6 @@ class TugasController extends Controller
                 'waktu_kumpul' => now(),
             ]
         );
-
-        // Simpan active_siswa_id di session agar konsisten
-        session(['active_siswa_id' => $request->input('siswa_id')]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

@@ -45,11 +45,26 @@
 
             <!-- Right Action Pills & Active Student Indicator -->
             <div class="hidden md:flex items-center gap-2">
-                <a id="nav-active-student-pill" href="{{ route('siswa.nilai.index') }}" title="Identitas Siswa Aktif"
-                   class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1A2832] hover:bg-[#314755] border border-[#3C5463] text-[#F5E7CC] text-xs font-semibold transition max-w-[165px]">
-                    <i class="ri-user-smile-line text-[#F39682] shrink-0" aria-hidden="true"></i>
-                    <span id="nav-active-student-text" class="truncate">Pilih Siswa</span>
-                </a>
+                @if ($siswaMasuk ?? null)
+                    <a id="nav-active-student-pill" href="{{ route('siswa.nilai.index') }}" title="Masuk sebagai {{ $siswaMasuk->nama }}"
+                       class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1A2832] hover:bg-[#314755] border border-[#3C5463] text-[#F5E7CC] text-xs font-semibold transition max-w-[165px]">
+                        <i class="ri-user-smile-line text-[#F39682] shrink-0" aria-hidden="true"></i>
+                        <span id="nav-active-student-text" class="truncate">{{ \Illuminate\Support\Str::words($siswaMasuk->nama, 2, '') }}</span>
+                    </a>
+                    <form action="{{ route('siswa.keluar') }}" method="POST">
+                        @csrf
+                        <button type="submit" title="Keluar dari akun siswa" aria-label="Keluar dari akun siswa"
+                                class="w-9 h-9 rounded-full bg-[#1A2832] hover:bg-[#314755] border border-[#3C5463] text-[#F5E7CC] inline-flex items-center justify-center transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white text-base">
+                            <i class="ri-logout-box-r-line" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                @else
+                    <button type="button" onclick="bukaMasukSiswa()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#F39682] hover:bg-[#F8B4A6] hover:-translate-y-0.5 text-[#17242C] text-xs font-bold transition shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-white">
+                        <i class="ri-login-circle-line text-sm" aria-hidden="true"></i>
+                        <span>Masuk Siswa</span>
+                    </button>
+                @endif
                 <a href="{{ route('siswa.materi') }}" title="Buka Materi Belajar" aria-label="Buka Materi Belajar"
                    class="w-9 h-9 rounded-full bg-[#C94A38] hover:bg-[#B23D2D] hover:-translate-y-0.5 text-white inline-flex items-center justify-center transition shadow-xs focus-visible:outline-2 focus-visible:outline-white text-base">
                     <i class="ri-book-open-line" aria-hidden="true"></i>
@@ -106,6 +121,28 @@
                 <i class="ri-bar-chart-2-line" aria-hidden="true"></i>
                 <span>Nilai Saya</span>
             </a>
+
+            <div class="pt-2 mt-2 border-t border-[#344A58]">
+                @if ($siswaMasuk ?? null)
+                    <p class="px-3 py-1.5 text-xs text-[#CFE0DC]">Masuk sebagai <strong class="text-[#F5E7CC]">{{ $siswaMasuk->nama }}</strong></p>
+                    <a href="{{ route('siswa.kode-akses') }}" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] font-medium text-[#E5E7EB] hover:bg-[#2C404E]">
+                        <i class="ri-key-2-line" aria-hidden="true"></i>
+                        <span>Ganti kode akses</span>
+                    </a>
+                    <form action="{{ route('siswa.keluar') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] font-medium text-[#F39682] hover:bg-[#2C404E] cursor-pointer">
+                            <i class="ri-logout-box-r-line" aria-hidden="true"></i>
+                            <span>Keluar</span>
+                        </button>
+                    </form>
+                @else
+                    <button type="button" onclick="toggleMobileNavMenu(); bukaMasukSiswa()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm min-h-[44px] font-bold text-[#F39682] hover:bg-[#2C404E] cursor-pointer">
+                        <i class="ri-login-circle-line" aria-hidden="true"></i>
+                        <span>Masuk Siswa</span>
+                    </button>
+                @endif
+            </div>
         </div>
     </div>
 </nav>
@@ -121,18 +158,6 @@
         if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         if (icon) icon.className = willOpen ? 'ri-close-line' : 'ri-menu-line';
     }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const savedName = localStorage.getItem('cbt_student_name');
-        const textEl = document.getElementById('nav-active-student-text');
-        const pillEl = document.getElementById('nav-active-student-pill');
-        if (savedName && textEl && pillEl) {
-            textEl.textContent = savedName.trim().split(/\s+/).slice(0, 2).join(' ');
-            pillEl.classList.remove('hidden');
-        } else if (pillEl) {
-            pillEl.classList.add('hidden');
-        }
-    });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {

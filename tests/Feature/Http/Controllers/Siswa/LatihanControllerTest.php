@@ -156,7 +156,7 @@ class LatihanControllerTest extends TestCase
 
         $this->post(route('siswa.latihan.jawab', $soal->id), ['jawaban' => 'A'])
             ->assertRedirect(route('siswa.latihan.index'))
-            ->assertSessionHas('error', 'Pilih namamu dulu sebelum mengerjakan latihan.');
+            ->assertSessionHas('error', 'Masuk dulu dengan nama dan kode aksesmu sebelum mengerjakan latihan.');
 
         $this->assertDatabaseCount('jawaban_latihan', 0);
     }
@@ -216,7 +216,8 @@ class LatihanControllerTest extends TestCase
 
     private function pilihSiswa(Siswa $siswa): void
     {
-        $this->get(route('siswa.latihan.index', ['siswa_id' => $siswa->id]))->assertOk();
+        $this->post(route('siswa.masuk'), ['siswa_id' => $siswa->id, 'kode_akses' => $siswa->nis]);
+        $this->get(route('siswa.latihan.index'))->assertOk();
     }
 
     private function catatBenar(Siswa $siswa, SoalLatihan $soal, mixed $waktu): void

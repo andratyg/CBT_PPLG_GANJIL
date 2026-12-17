@@ -158,6 +158,7 @@ Route::middleware(['guru.auth'])->group(function () {
         Route::post('/master/siswa', [MasterDataController::class, 'storeSiswa'])->name('master.siswa.store');
         Route::put('/master/siswa/{id}', [MasterDataController::class, 'updateSiswa'])->name('master.siswa.update');
         Route::delete('/master/siswa/{id}', [MasterDataController::class, 'destroySiswa'])->name('master.siswa.destroy');
+        Route::post('/master/siswa/{id}/reset-kode-akses', [MasterDataController::class, 'resetKodeAksesSiswa'])->name('master.siswa.reset-kode-akses');
         Route::get('/master/siswa/export-excel', [MasterDataController::class, 'exportSiswaExcel'])->name('master.siswa.export-excel');
         Route::get('/master/siswa/template-excel', [MasterDataController::class, 'templateSiswaExcel'])->name('master.siswa.template-excel');
         Route::post('/master/siswa/import-excel', [MasterDataController::class, 'importSiswaExcel'])->name('master.siswa.import-excel');
